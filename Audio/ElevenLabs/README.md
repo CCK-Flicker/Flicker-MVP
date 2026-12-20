@@ -2,7 +2,11 @@
 
 확정한 안내 방송 목소리는 **Hani**입니다. 모델은 eleven_v4, 보이스 ID는 Ldr6pbPAWs2LIP4OPHYn입니다.
 
-## 3분 제출본
+## 첫 번째 방 중심 수정본
+
+[튜토리얼, 바깥 풍경, 퇴실 안내](tutorial-montage/)에 Hani 음성 원본 두 테이크와 편집 음성, 시각별 자막을 넣었습니다. 시연은 게임 커밋 8fc6f85에서 녹화했습니다.
+
+## 이전 3분 편집본
 
 [아틀라스와 첫 번째 방의 조명과 조작 안내를 개선한 버전](https://github.com/CCK-Flicker/Flicker-MVP/commit/35257d2ac3e1a9fe7bdde7bc7c330fbd0c35c0fe)의 시연입니다. 표의 시작 위치는 30fps 기준 분, 초, 프레임 순서입니다.
 
