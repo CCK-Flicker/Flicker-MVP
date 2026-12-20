@@ -15,7 +15,7 @@ WASD로 움직이고 마우스로 조준하세요. 좌클릭은 과거, 우클�
 | 아틀라스 프롤로그 | 휠로 양 조절 후 E | E | R | F |
 | [Stage 1 · 첫 번째 방](RUN.md) | F | E | Esc | R |
 
-Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원증을 찾아 퇴실하세요. 문을 통과하면 이번 버전이 끝납니다. F2로 숙소에 돌아갈 수 있습니다.
+Stage 1은 시간이 멈춘 방에서 스스로 단서를 찾는 퍼즐입니다. 시간총으로 선택한 물체만 빔 색으로 빛납니다. 문을 통과하면 이번 버전이 끝납니다. F2로 숙소에 돌아갈 수 있습니다.
 
 ## 팀 개발 가이드
 
@@ -41,13 +41,14 @@ Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원�
 | 배경 디자인 | [Stage1/Background](Stage1/Background) · [Art.h](Stage1/Art.h) | 방, 작업대, 책상, 출입문 장식과 공통 색상 |
 | 공간 배치 | [Stage1/Layout.cpp](Stage1/Layout.cpp) | 시작점, 소품 중심, 가구 기준점, 벽과 출구 판정 |
 | 퍼즐과 조작 | [Puzzle.cpp](Stage1/Puzzle.cpp) · [Room.cpp](Stage1/Room.cpp) | 과거·미래의 짝, 완료 조건, 이동과 입력 처리 |
+| 시간총 | [TimeGun.cpp](Stage1/TimeGun.cpp) · [Room.cpp](Stage1/Room.cpp) | 1인칭 모델, 빔 궤적, 명중과 선택 |
 | 안내와 화면 조합 | [Overlay.cpp](Stage1/Overlay.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) | 안내 문구, 카메라, 배경과 소품을 그리는 순서 |
 | 프롤로그 공간 | [Layout](Prologue/Layout) · [Background](Prologue/Background) | 구역별 이동 경로·충돌·진입 조건과 건축·장식. 예를 들어 집하장은 각 폴더의 `Yard.cpp`에서 작업 |
 | 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차와 회상 장면, 지도와 자막 |
 | 새 구간과 연결 | [Stages](Stages) · [Route.cpp](Campaign/Route.cpp) | 구간 자체의 동작과 구간 간 이동 순서 |
 | 공통 기술 | [Input.cpp](native/Input.cpp) · [Physics.cpp](native/Physics.cpp) · [Scene.h](native/Scene.h) · [Renderer.cpp](native/Renderer.cpp) | 마우스·키보드, 충돌 계산, 그리기 명령, DirectX 출력 |
 
-**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 그 위의 전선과 토마토, 충돌 상자, 작업등이 함께 움직입니다.
+**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 전선, 충돌 상자와 작업등이 함께 움직입니다. 바닥의 화분은 독립 배치하고, 책상과 벽면 소품은 `turns`로 90도씩 돌립니다.
 
 **클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 시간 전송 대상이면 [Puzzle.cpp](Stage1/Puzzle.cpp)의 `exchanges`에 짝과 전후 상태를 지정합니다. 배치 배열 순서를 바꿔도 퍼즐 짝은 유지됩니다.
 
@@ -123,7 +124,7 @@ ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --
 
 [안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
-현재 첫 번째 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
+첫 번째 방의 퍼즐 순서는 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. 현재 버전은 정답 안내를 없애고 배치, 조명, 소품, 시간총을 변경했습니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>

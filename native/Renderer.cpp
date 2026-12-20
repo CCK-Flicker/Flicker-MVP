@@ -313,6 +313,8 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
         c->PSSetSamplers(1, 1, linear.GetAddressOf());
     }
     float clear[] = {outside ? 1.f : .17f, outside ? .59f : .25f, outside ? .41f : .24f, 90};
+    if (palette >= 8)
+        clear[0] = clear[1] = clear[2] = 0;
     c->ClearRenderTargetView(buffer.Get(), clear);
     c->ClearDepthStencilView(depth.Get(), D3D11_CLEAR_DEPTH, 1, 0);
     c->PSSetShader(ps.Get(), nullptr, 0);

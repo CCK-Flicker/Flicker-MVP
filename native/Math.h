@@ -23,6 +23,15 @@ struct V {
     float length() const { return sqrtf(x * x + y * y + z * z); }
     V unit() const { return *this * (1 / std::max(.000001f, length())); }
 };
+// Quarter turns about Y. Keep the same exact axes for drawing and ray tests.
+inline V turnY(V v, int quarters) {
+    switch (quarters & 3) {
+    case 1: return {-v.z, v.y, v.x};
+    case 2: return {-v.x, v.y, -v.z};
+    case 3: return {v.z, v.y, -v.x};
+    default: return v;
+    }
+}
 inline V cross(V a, V b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }

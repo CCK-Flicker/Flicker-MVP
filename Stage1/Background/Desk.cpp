@@ -1,7 +1,7 @@
 #include "../Art.h"
 namespace dot::stage1 {
 static void stationery(Scene &s) {
-    // Papers, cloth-bound ledgers and pencil cup, clear of the photo and latch.
+    // Papers, cloth-bound ledgers and pencil cup, clear of the latch.
     for (int i = 0; i < 3; ++i) {
         float yaw = .12f * (i - 1);
         V u{cosf(yaw), 0, sinf(yaw)}, v{-sinf(yaw), 0, cosf(yaw)};
@@ -30,7 +30,7 @@ static void stationery(Scene &s) {
     s.rod({-.05f, 1.151f, .13f}, {.072f, 1.151f, .412f}, .011f, dark);
 }
 void workstation(Scene &s, const Room &m) {
-    desk(s, {}, 1, drawerTravel(m), m.state == Pair2Completed ? 1.f : 0);
+    desk(s, drawerTravel(m));
     stationery(s);
     s.box({-.46f, 1.061f, -.004f}, {2.59f, .029f, .018f}, brass);
     s.box({.086f, .607f, .018f}, {1.31f, .032f, .056f}, dark);

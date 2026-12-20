@@ -6,7 +6,6 @@ void draw(Scene &s, const Room &m) {
     float t = m.progress(S1_Tomato);
     V root = {0, -.28f, .03f};
     s.rod(root - V{0, .305f, 0}, root - V{0, .274f, 0}, .269f, 0x8b432c);
-    s.tag = m.state <= Pair1Completed ? 2.f : 0;
     for (int i = 0; i < 14; i++) {
         V p = root - V{0, .28f - .02f * i, 0};
         s.rod(p, p + V{0, .021f, 0}, .195f + .0045f * i, i == 5 || i == 7 ? 0xffbf75 : 0xd57648);
@@ -50,7 +49,6 @@ void draw(Scene &s, const Room &m) {
                       {-sinf(a) * .026f, 0, cosf(a) * .026f}, 0x498235);
             }
         }
-    s.tag = 0;
 }
 void use(Room &m) {
     if (m.state == Pair1Completed)

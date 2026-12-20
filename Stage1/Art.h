@@ -7,7 +7,8 @@ constexpr int dark = 0x18232e, trim = 0x405360, alloy = 0x889da2, ivory = 0xdbe1
               orange = 0xff9650, brass = 0xd19a57, enamel = 0x286064, coal = 0x101b21;
 void bolt(Scene &s, V p);
 void conduit(Scene &s, V a, V b, float radius, int col);
-void desk(Scene &s, V origin, float scale, float slide, float highlight);
+void desk(Scene &s, float slide);
+void timeGun(Scene &s, const Room &room);
 void shell(Scene &s, float light);
 void bench(Scene &s);
 void workstation(Scene &s, const Room &room);

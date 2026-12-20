@@ -27,7 +27,7 @@ void powerBox(Scene &s, const Room &m, float t) {
     s.box({0.f, 0, .27f}, {1.23f, .94f, .46f}, enamel, 0, 11);
     s.box({0.f, 0, .03f}, {1.155f, .855f, .041f}, 0x314550, 0, 11);
     s.box({0.f, -.147f, .006f}, {.91f, .43f, .022f}, dark);
-    meter(s, t, m.since);
+    meter(s, t, m.state == Pair1Completed ? m.since : 0.f);
     for (float side : {-1.f, 1.f}) {
         float x = side * .525f;
         for (float y : {-.375f, .374f})
@@ -48,33 +48,55 @@ void powerBox(Scene &s, const Room &m, float t) {
 }
 void draw(Scene &s, const Room &m) {
     float t = m.progress(S1_Wire);
+    const float selected = s.tag;
+    s.tag = 0;
     powerBox(s, m, t);
-    // A single broken cable bows down on either side of the gap.
-    for (float sign : {-1.f, 1.f}) {
-        float x = sign * .53f;
-        s.box({x, .08f, -.05f}, {.14f, .34f, .18f}, alloy);
-        s.rod({x, .08f, -.07f}, {x - sign * .14f, .08f, -.07f}, .1f, 0x1d2933);
-        for (int i = 0; i < 3; i++) {
-            V p{x - sign * (.075f + i * .03f), .08f, -.07f};
-            s.rod(p, p - V{sign * .017f, 0, 0}, .103f - .008f * i, i == 2 ? brass : trim);
+    s.tag = selected;
+    constexpr int jackets[] = {0x2082fa, 0xf13627, 0xf2efe0};
+    float broken = 1 - t;
+    for (float side : {-1.f, 1.f}) {
+        // Rubber strain relief, brass compression nut and three exposed cores.
+        V plug{side * .527f, .057f, -.12f}, axis{-side, 0, 0};
+        s.box({plug.x, .057f, -.05f}, {.148f, .308f, .19f}, alloy, 0, 11);
+        s.rod(plug, plug + axis * .152f, .096f, coal);
+        for (int i = 0; i < 4; ++i) {
+            V p = plug + axis * (.037f + i * .029f);
+            s.rod(p, p + axis * .018f, .114f - i * .004f, i ? trim : brass);
         }
-        s.tag = m.state == Wake ? 1.f : 0;
-        V prev{x - sign * .12f, .08f, -.07f};
-        for (int i = 1; i <= 12; i++) {
-            float u = i / 12.f;
-            V p = {x - sign * u * (.395f + .137f * t),
-                   .08f - .088f * sinf(u * pi / 2) - (.27f - sign * .08f) * (1 - t) * u * u,
-                   -.07f - .03f * u};
-            s.rod(prev, p, .049f, 0xf4b244, .1f);
-            s.ball(p, {.098f, .098f, .098f}, 0xf4b244, .1f);
-            prev = p;
+        for (int k = 0; k < 3; ++k) {
+            // The two helices share phase at the repaired seam. Loose ends splay apart.
+            auto path = [&](float u) {
+                float x = side * (.39f * (1 - u) + (.107f + .019f * k) * broken * u * u);
+                float phase = k * (2 * pi / 3) + 24.f * x;
+                float split = ease((u - .43f) * 1.76f) * broken;
+                float bend = (1 - x * x / (.39f * .39f));
+                float y = .057f - .103f * bend - (.096f + .025f * side) * split;
+                float z = -.12f - .061f * bend;
+                return V{x, y + .034f * (1 - split) * cosf(phase) + .098f * (k - 1) * split,
+                         z + .034f * sinf(phase) - .019f * k * split};
+            };
+            V p = path(0);
+            for (int j = 1; j <= 24; ++j) {
+                V q = path(float(j) / 24);
+                s.rod(p, q, .025f, jackets[k]);
+                s.ball(q, {.05f, .05f, .05f}, jackets[k]);
+                p = q;
+            }
+            if (broken < .003f)
+                continue;
+            V tip = p + V{-side * (.052f + .009f * k), -.029f, -.009f} * broken;
+            s.rod(p, tip, .013f * broken, 0xcb682e, .09f);
+            for (int j = -3; j <= 3; ++j) {
+                float a = j * 2.4f + k;
+                V edge{0, .011f * cosf(a), .011f * sinf(a)};
+                V end = tip + (V{-side * (.021f + .009f * sinf(a)), -.024f, -.011f} + edge * 2.7f) * broken;
+                V strand = tip + edge * broken;
+                s.rod(p + edge * broken, strand, .0038f * broken, 0xffae65, .17f);
+                s.rod(strand, end, .0035f * broken, j % 2 ? 0xe58443 : 0xffbe77, .16f);
+            }
         }
-        if (t < 1)
-            for (float k : {-.032f, 0.f, .032f})
-                s.rod(prev, prev + V{-.059f * sign, -.115f + k, k} * (1 - t), .012f, 0xf88434, .45f);
-        s.tag = 0;
     }
 }
 } // namespace
-const Prop props::wire{S1_Wire, L"전선", {1.24f, .96f, .36f}, draw};
+const Prop props::wire{S1_Wire, L"전선", {1.24f, .96f, .52f}, draw};
 } // namespace dot::stage1

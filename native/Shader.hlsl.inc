@@ -134,7 +134,25 @@ float4 PS(Out b):SV_TARGET{
    float stripLight=exp(-2.7*abs(abs(spot.x)-1.85))*(1-smoothstep(2,3.5,abs(spot.y)));
    lit+=cool*(.035+rim*.12+stripLight*.34*mains)*(.35+stain);
   }
-  c=lerp(lit,base*1.74,b.extra.x);
+  // When the mains are off even emissive strips, frost, and floor reflections
+  // are dark. Only the recessed bulb reaches the cut leads below it.
+  float3 local=(p-workLight.xyz+float3(0,.43,-.20))*float3(1.15,1.04,1.45);
+  float cone=1-smoothstep(.38,.96,length(local));
+  float3 emergency=base*rough*float3(1,.87,.71)*(.29+.26*diffuse)+warm*shine*.12;
+  emergency=lerp(emergency,base*.83,b.extra.x)*cone;
+  c=lerp(emergency,lerp(lit,base*1.74,b.extra.x),mains);
+  // Two persistent hit lights and one short-lived impact, including missed shots.
+  [unroll]for(int j=0;j<3;j++){
+   float4 hit=cellLights[j];
+   float3 delta=p-hit.xyz;
+   float3 hue=hit.w<0?float3(.055,.39,1):float3(1,.255,.026);
+   float spill=saturate(1-dot(delta,delta)*(j==2?2.5:1.18));
+   c+=hue*abs(hit.w)*spill*spill*(base+.17)*(j==2?1.45:.68);
+  }
+  if(b.extra.z>0){
+   float3 selected=b.extra.z<1.5?float3(.055,.39,1):float3(1,.255,.026);
+   c+=selected*(.22+1.28*rim+.12*sin(clock.x*4));
+  }
  }
  else if(mode.z>=3 && !tool){
   float tm=clock.x;
@@ -235,6 +253,10 @@ float4 PS(Out b):SV_TARGET{
   if(theatre)c+=.096*exp(-.37*abs(p.x-4))*saturate(p.y*.52);
   if(mode.z==7)c*=float3(1.6,.19,.16);
  }
+ if(lab && tool){
+  float mains=saturate(mode.z-8);
+  c*=lerp(.24,1,max(mains,saturate(b.extra.x)));
+ }
  return float4(c,tool?dist*.34:1/b.p.w+b.extra.z*128);
 }
 Texture2D<float4> image:register(t1);
@@ -304,7 +326,7 @@ float4 finish(Pixel i):SV_TARGET{
  inner+=abs(tag-group(tap(uv+pix*round(off*1.85)).a));
  outer+=abs(tag-group(tap(uv+pix*round(off*3.2)).a));
  }
- float3 tint=tag<1.5?float3(.17,1,.89):float3(1,.61,.19);
+ float3 tint=tag<1.5?(mode.z>=8?float3(.12,.55,1):float3(.17,1,.89)):float3(1,.61,.19);
  float pulse=.5+.5*sin(clock.x*3);
  c=lerp(c,tint,.045+.2*saturate(outer*.34)+(.6+.1*pulse)*saturate(inner*.55));
  }

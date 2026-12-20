@@ -7,18 +7,31 @@ Room::Room(Layout plan) : layout(std::move(plan)), walls(layout.walls) {
     view.fov = 62;
     view.look(layout.lookAt);
 }
-Target Room::aim(float closest) const {
+Target Room::aim(float closest, float *distance) const {
+    const V ray = view.forward();
+    for (const auto &wall : walls)
+        if (wall.id != drawerClearance)
+            closest = std::min(closest, wall.intersect(view.eye, ray));
     Target result = None;
     for (auto &slot : layout.props) {
         if (slot.prop->canAim && !slot.prop->canAim(*this))
             continue;
-        float d = slot.hit().intersect(view.eye, view.forward());
+        float d = slot.hit().intersect(view.eye, ray);
         if (d < closest) {
             closest = d;
             result = slot.prop->id;
         }
     }
+    if (distance)
+        *distance = closest;
     return result;
+}
+void Room::fire(bool rewind) {
+    float distance;
+    Target hit = aim(12.f, &distance);
+    shot = {view.eye + view.forward() * distance, rewind, flashTicks};
+    if (hit != None)
+        select(hit, rewind);
 }
 void Room::say(Str s) {
     notice = std::move(s);
@@ -26,6 +39,7 @@ void Room::say(Str s) {
 }
 void Room::commit(Event event) {
     state = event;
+    shot = {};
     since = 0;
     past = future = None;
     noticeTime = 0;
@@ -47,17 +61,20 @@ void Room::tick(Input &in) {
     if (key.pressed[VK_ESCAPE]) {
         if (paused)
             paused = false;
-        else if (photo)
-            photo = false;
+        else if (inspecting)
+            inspecting = false;
         else if (!transfer && (past != None || future != None)) {
             past = future = None;
+            shot = {};
             noticeTime = 0;
         } else
             paused = true;
         return;
     }
-    if (paused || photo)
+    if (paused || inspecting)
         return;
+    if (shot.ticks > 0)
+        --shot.ticks;
     time += step;
     since += step;
     noticeTime -= step;
@@ -84,15 +101,20 @@ void Room::tick(Input &in) {
             commit(DrawerOpened);
         return;
     }
-    Target target = aim();
-    if (target == None && (key.left || key.right || key.pressed['E']) && aim(10) != None)
-        say(L"조금 더 가까이 다가가세요.");
     if (key.left != key.right)
-        select(target, key.left);
-    if (key.pressed['F'] && valid()) {
-        transfer = 1;
-        noticeTime = 0;
-    } else if (key.pressed['E'])
-        interact(target);
+        fire(key.left);
+    if (key.pressed['F']) {
+        if (valid()) {
+            transfer = 1;
+            noticeTime = 0;
+        } else if (past != None || future != None)
+            say(L"전송 불가");
+    } else if (key.pressed['E']) {
+        Target target = aim();
+        if (target != None)
+            interact(target);
+        else if (aim(12.f) != None)
+            say(L"거리가 너무 멀다.");
+    }
 }
 } // namespace dot::stage1

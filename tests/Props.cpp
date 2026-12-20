@@ -4,7 +4,68 @@
 
 namespace dot::tests {
 using namespace stage1;
+namespace {
+void timeGunAndIce() {
+    Room m;
+    Scene s;
+    auto marked = [&](float id) {
+        for (auto &mesh : s.data[Opaque])
+            for (auto &instance : mesh)
+                if (instance.z.w == id)
+                    return true;
+        return false;
+    };
+    m.compose(s, 0);
+    check(!marked(1) && !marked(2), "puzzle directions visible before a shot");
+    check(!s.data[Device][Cylinder].empty(), "missing first-person gun");
+    Input in;
+    auto shoot = [&](V point, bool past) {
+        m.view.look(point);
+        in.left = past;
+        in.right = !past;
+        m.tick(in);
+        m.compose(s, 0);
+    };
+    shoot({0, 3, 0}, false);
+    check(m.future == None && m.shot.ticks && s.cellLights[2].w > 0, "miss selected an object");
+    shoot(m.layout.item(S1_Frame).center, true);
+    check(m.past == S1_Frame && marked(1) && !marked(2), "first shot filtered by puzzle answer");
+    shoot(m.layout.item(S1_Wire).center, false);
+    check(m.future == S1_Wire && marked(2) && marked(1), "wrong pair must still be visible");
+    in.pressed['F'] = true;
+    m.tick(in);
+    check(m.state == Wake && !m.transfer, "wrong pair changed room");
+    in.pressed[VK_ESCAPE] = true;
+    m.tick(in);
+    m.compose(s, 0);
+    check(!marked(1) && !marked(2) && !m.shot.ticks && !s.cellLights[0].w && !s.cellLights[1].w,
+          "cancel left a glow");
+    // Compare all ice geometry across idle time, including any stray falling droplets.
+    auto frozen = [&] {
+        Scene model;
+        props::lock.draw(model, m);
+        std::vector<float> signature;
+        for (auto &mesh : model.data[Opaque])
+            for (const auto &part : mesh)
+                for (auto axis : {part.pos, part.x, part.y, part.z})
+                    signature.insert(signature.end(), {axis.x, axis.y, axis.z});
+        return signature;
+    };
+    const auto before = frozen();
+    for (int frame = 0; frame < 97; ++frame)
+        m.tick(in);
+    check(frozen() == before, "idle time moved frozen water");
+    m.commit(DrawerOpened);
+    m.select(S1_EmployeeCard, true);
+    m.select(S1_DoorIce, false);
+    in.pressed['F'] = true;
+    m.tick(in);
+    check(frozen() != before, "ice did not respond to transfer");
+}
+} // namespace
+
 void stage1Props() {
+    timeGunAndIce();
     Layout plan = firstRoom();
     std::reverse(plan.props.begin(), plan.props.end());
     const V delta{.6f, .15f, -.65f};
@@ -32,7 +93,7 @@ void stage1Props() {
                               [](const Label &l) { return l.text == L"test-marker"; });
     check(label != moved.labels.end() && (label->pos - wire.hit().c).length() < .0001f,
           "draw and hit box must share a center");
-    check(moved.origin.length() == 0 && moved.pass == Opaque && !moved.tag && moved.alpha == 1,
+    check(moved.origin.length() == 0 && !moved.turns && moved.pass == Opaque && !moved.tag && moved.alpha == 1,
           "prop transform or highlight leaked");
     m.select(S1_Tomato, false);
     m.select(S1_Wire, true);
