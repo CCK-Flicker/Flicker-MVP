@@ -22,4 +22,4 @@ Release 빌드 후 프로젝트 루트에서 다음 명령으로 대표 화면�
 ctest --test-dir build -C Release -R "^(stage1_walk|prologue_walk)$" --output-on-failure
 ```
 
-현재 작업대와 책상은 플레이 순서상 Stage 2다. 테스트 이름은 기존 모듈명인 `stage1_walk`를 사용한다. `build/`에 생성되는 `stage2-start.png`, `stage2-light.png`, `stage2-desk.png`, `dorm.png`를 위 기준 화면과 대조한다. 새 구간은 해당 구간의 실제 화면도 따로 남긴다.
+작업대와 책상은 Stage 1에 있다. 테스트 `stage1_walk`가 생성하는 기상 장면(stage1-waking.png, stage1-rising.png), 조작 화면(stage1-start.png, stage1-help.png, stage1-transfer.png), 작업대와 책상(stage1-wire-close.png, stage1-light.png, stage1-desk.png)을 확인한다. 숙소는 `prologue_walk`의 dorm.png로 확인한다. 모두 build/에 저장된다.

@@ -7,7 +7,7 @@
 1. **튜토리얼 · 나무와 다리**　시간총을 들고 건너편 출구로 향합니다.
 2. **Stage 1 · 토마토와 사원증**　정전된 방에서 주변을 조사해 출구를 찾습니다.
 
-WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택한 물체는 시선을 돌려도 해당 색으로 빛납니다. F로 전송하고 E로 조사합니다. Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
+WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택한 물체는 시선을 돌려도 해당 색으로 빛납니다. F를 누르고 있는 동안 시간이 옮겨지고, 손을 떼면 멈춥니다. E로 조사합니다. 왼쪽 위 Help는 Tab으로 커서를 꺼내 클릭하거나 H로 열 수 있습니다. Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
 
 [실행 안내](RUN.md) · [선택 구간인 아틀라스 프롤로그](Prologue/README.md)
 
@@ -50,7 +50,7 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 �
 
 **소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 전선과 충돌 상자, 작업등이 함께 움직입니다. 화분은 바닥에 따로 배치합니다. 책상과 벽면 소품은 `turns`로 90도씩 돌립니다.
 
-**클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 시간 전송 대상이면 [Puzzle.cpp](Stage1/Puzzle.cpp)의 `exchanges`에 짝과 전후 상태를 지정합니다. 배치 배열 순서를 바꿔도 퍼즐 짝은 유지됩니다.
+**클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 소품마다 [시작 시점](Stage1/Room.cpp)과 [완료 조건](Stage1/Puzzle.cpp)을 정합니다. 현재 시간은 소품 ID별로 저장하므로 배치 순서와 무관합니다.
 
 ### 구간 연결과 실행 흐름
 
@@ -127,7 +127,7 @@ ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --
 
 [안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
-토마토와 사원증 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
+토마토와 사원증 방의 초기 설계는 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)에 있습니다. 현재 버전에서는 소품을 자유롭게 조합하고 전송 방향을 바꿀 수 있습니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>
