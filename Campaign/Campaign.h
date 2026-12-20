@@ -19,6 +19,7 @@ struct Node {
 struct StoryGraph {
     std::string start;
     std::vector<Node> nodes;
+    std::vector<std::string> alternateStarts{};
     const Node &find(const std::string &id) const;
     void validate() const;
 };
@@ -32,7 +33,9 @@ struct Campaign {
     void load(const std::string &id);
     bool finished() const;
     bool paused() const { return stage ? stage->paused : map.paused; }
-    bool capture() const { return !paused() && !finished() && (stage || !map.final()); }
+    bool capture() const {
+        return !finished() && (stage ? stage->capture() : !map.paused && !map.final());
+    }
     void loseFocus();
     void tick(Input &in);
     void draw(Renderer &r, const wchar_t *file = nullptr);

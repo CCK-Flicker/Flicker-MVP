@@ -8,7 +8,7 @@ void verifyMap(HWND window) {
     loadArt(r);
     std::ofstream log("walk.txt");
     Campaign game(tests::walk(
-        {"service", "rail", "works", "parallel", "yard", "ward", "chamber", "recall", "title"}));
+        {"service", "rail", "works", "parallel", "yard", "ward", "chamber", "title"}));
     auto &g = game.map;
     Input in;
     auto check = [&](bool pass, const char *msg) {
@@ -215,12 +215,6 @@ void verifyMap(HWND window) {
     tick(60);
     check(g.seat(), "seat");
     send();
-    check(g.place == Place::Recall, "recall");
-    for (int i = 0; i < 6; i++) {
-        tick(i ? 600 : 300);
-        shot((L"recall" + num(i) + L".png").c_str());
-    }
-    tick(550);
     check(g.place == Place::Title, "title");
     shot(L"title.png");
     key(VK_F7);
@@ -242,7 +236,7 @@ void verifyMap(HWND window) {
     check(g.inYard() && g.player.p.z > 28 && g.player.p.z < 29, "closed gate blocks walking");
     key('F');
     check(g.inYard() && !g.complete && !g.tx.paired() && g.player.p.z == 1, "yard reset");
-    log << "PASS travel, two rail journeys, yard allocation and reversal, manual consent, recall, title"
+    log << "PASS travel, two rail journeys, yard allocation and reversal, manual consent, title"
         << std::endl;
 }
 } // namespace dot

@@ -22,6 +22,8 @@ struct Frame {
 struct Game {
     Progress save;
     bool dirty = false, quit = false;
+    // The integrated game reuses the office menu and the first training room.
+    bool tutorial = false, advanceRequested = false;
     Mode mode = Mode::Home, back = Mode::Home;
     int stage = 0, unitFrames = 0, choice = 0, result = 0;
     float t = 0, wall = 0, door = 0, phase = 0, noticeTime = 0, walkDelay = 0, depart = 21;

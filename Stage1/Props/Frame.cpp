@@ -10,9 +10,25 @@ void draw(Scene &s, const Room &m) {
     s.box({0, .02f, .049f}, {.902f, .648f, .02f}, brass);
     s.box({0, .02f, .038f}, {.884f, .63f, .012f}, ivory);
     s.box({0, .06f, .03f}, {.835f, .47f, .012f}, 0x91a5ae);
+    // Mitred brass corner guards and recessed fasteners.
+    for (float x : {-1.f, 1.f})
+        for (float y : {-1.f, 1.f}) {
+            V c{.45f * x, .02f + .326f * y, .025f};
+            s.box(c - V{.041f * x, 0, 0}, {.132f, .042f, .037f}, brass, 0, 11);
+            s.box(c - V{0, .063f * y, 0}, {.047f, .084f, .037f}, brass, 0, 11);
+            bolt(s, c - V{0, 0, .018f});
+        }
+    for (int i = 0; i < 3; ++i)
+        s.box({-.311f, -.212f - .021f * i, .029f}, {.161f - .029f * i, .006f, .012f}, 0xa09884);
     s.tag = 0;
-    if (t > .5f)
+    if (t > .5f) {
         desk(s, {.13f, -.09f, .022f}, .28f, 0, 0);
+        for (int i = 0; i < 3; ++i)
+            s.box({.207f, .235f + i * .018f, .012f}, {.116f, .017f, .008f},
+                  i == 1 ? 0x89422d : enamel);
+        s.box({.23f, .13f, -.003f}, {.097f, .061f, .006f}, dark);
+        s.box({.23f, .111f, -.008f}, {.082f, .005f, .005f}, orange, .4f);
+    }
     if (t < 1) {
         if (t > .5f) {
             s.pass = Shell;

@@ -93,7 +93,6 @@ void salvage(Scene &s, V p, int count) {
         }
         s.add(Cube, c + y * .23f - z * .232f, x * .23f, y * .12f, z * .009f, casein);
         s.add(Cube, c + y * .25f, x * .51f, y * .35f, z * .35f, stone);
-        s.add(Cube, c + y * .43f, x * .48f, y * .013f, z * .34f, white, 0, 2);
     }
 }
 void rubbish(Scene &s, V c, int seed) {
@@ -124,8 +123,6 @@ void rubbish(Scene &s, V c, int seed) {
             p.y = .011f + random() * .012f;
             float w = .1f + .24f * random();
             s.add(Cube, p, right * w, {0, .007f, 0}, d * (w * 1.41f), j % 3 ? 0x948c72 : casein);
-            if (j % 3 == 0)
-                s.add(Cube, p + V{0, .005f, 0}, right * (w * .87f), {0, .002f, 0}, d * w, white, 0, 2);
         }
     }
 }

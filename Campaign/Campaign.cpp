@@ -24,15 +24,21 @@ void StoryGraph::validate() const {
         if (key && (key < VK_F1 || key > VK_F12 || key == VK_F7 || !shortcuts.insert(key).second))
             throw std::invalid_argument("Invalid or duplicate shortcut: " + node.id);
     }
-    // A story is a single path for now. Validate even when launching from the middle.
-    auto node = &find(start);
-    for (;;) {
-        if (!ids.erase(node->id))
-            throw std::invalid_argument("Campaign cycle at: " + node->id);
-        if (node->next.empty())
-            break;
-        node = &find(node->next);
-    }
+    // Alternate entries may join the main route, but no path may loop.
+    auto visit = [&](std::string id) {
+        std::unordered_set<std::string> path;
+        for (;;) {
+            const auto &node = find(id);
+            if (!path.insert(id).second)
+                throw std::invalid_argument("Campaign cycle at: " + id);
+            if (!ids.erase(id) || node.next.empty())
+                break;
+            id = node.next;
+        }
+    };
+    visit(start);
+    for (const auto &entry : alternateStarts)
+        visit(entry);
     if (!ids.empty())
         throw std::invalid_argument("Unreachable campaign node: " + *ids.begin());
 }
@@ -59,7 +65,7 @@ bool Campaign::finished() const {
 }
 void Campaign::loseFocus() {
     if (stage)
-        stage->paused = !finished();
+        stage->loseFocus();
     else
         map.paused = true;
 }

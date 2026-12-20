@@ -18,12 +18,12 @@ void Room::overlay(Renderer &r) const {
     };
     if (paused || state == Stage1Completed) {
         r.rect(0, 0, 1280, 720, ink, .81f);
-        center(259, 16, L"시 간 관 리 국     /     0 1", cyan);
-        center(303, 41, paused ? L"일시 정지" : L"첫 번째 방을 나왔다");
+        center(259, 16, L"시 간 관 리 국     /     0 2", cyan);
+        center(303, 41, paused ? L"일시 정지" : L"두 번째 방을 나왔다");
         center(407, 17,
                paused ? L"Esc   계속하기        R   처음부터        Q   종료"
                       : L"R   다시 플레이        Q   종료");
-        center(457, 15, L"F2   프롤로그로 돌아가기      M   음향", cyan);
+        center(457, 15, L"F1   시작 화면      M   음향", cyan);
         return;
     }
     auto label = [&](V pos, float size, Str text, int color) {
@@ -50,11 +50,11 @@ void Room::overlay(Renderer &r) const {
     int chapter = state < TomatoConsumed ? 1 : state < DrawerOpened ? 2 : 3;
     const wchar_t *title = chapter == 1 ? L"조명과 음식" : chapter == 2 ? L"잠긴 서랍" : L"퇴실";
     r.panel(28, 26, 224, 72, 8, ink, .87f);
-    r.text(45, 35, 30, L"01", paper, true);
+    r.text(45, 35, 30, L"02", paper, true);
     for (int i = 0; i < 3; ++i)
         r.rect(47 + 13.f * i, 81, 10, 3, i < chapter ? cyan : 0x3d565a);
     r.rect(99, 41, 1, 42, muted, .32f);
-    r.text(116, 36, 13, L"첫 번째 방", cyan, true);
+    r.text(116, 36, 13, L"사원증", cyan, true);
     r.text(115, 55, 20, title, paper, true);
     if (time < 12) {
         r.panel(911, 26, 341, 38, 7, ink, .8f);

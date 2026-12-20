@@ -29,7 +29,7 @@ void Game::level(int s) {
         add(k, label, {x, h, z}, {.91f, h * 2, .6f});
     };
     auto bridge = [&](float a, float b, int n) {
-        add(Bridge, L"파손된 통로", {0, -.18f, (a + b) / 2}, {3, .36f, b - a}, n, n);
+        add(Bridge, tutorial ? L"부서진 다리" : L"파손된 통로", {0, -.18f, (a + b) / 2}, {3, .36f, b - a}, n, n);
     };
     auto lower = [&](float z) {
         panel(Button, L"안전 잠금 해제", 4.1f, z);
@@ -71,7 +71,7 @@ void Game::level(int s) {
             }
         } else {
             bridge(5, 15, s == 1 ? 5 : 7);
-            add(Plant, L"화분", {3, .52f, 3.8f}, {1.15f, 1.05f, 1.15f}, 0, s == 1 ? 5 : 3);
+            add(Plant, tutorial ? L"화분 속 나무" : L"화분", {3, .52f, 3.8f}, {1.15f, 1.05f, 1.15f}, 0, s == 1 ? 5 : 3);
             if (s == 5) {
                 add(Ice, L"얼음", {-3, 1.61f, 4}, {2, 3.22f, 1.72f}, 0, 2);
                 tank(Bomb, L"폭탄", -3.4f, 0, .52f, 3);
@@ -191,8 +191,14 @@ int Game::target() const {
     for (int i = 0; i < int(obj.size()); i++) {
         auto &o = obj[i];
         if ((o.kind == Tool && !tool) || o.kind == Bridge || o.kind == Glass || o.kind == Piston ||
-            o.kind == Ice) {
+            o.kind == Ice || (tutorial && o.kind == Plant)) {
             Box b = o.shape(stage);
+            if (o.kind == Plant) {
+                // Include the shoot in the aim volume without enlarging the solid pot.
+                float height = .6f + 3.2f * o.ratio();
+                b.c.y += height * .5f;
+                b.d.y += height;
+            }
             if (o.kind == Bridge) {
                 b = o.base;
                 b.c.y = 0;

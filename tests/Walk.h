@@ -11,7 +11,7 @@ inline StoryGraph walk(std::initializer_list<std::string_view> ids) {
     const auto route = story();
     route.validate();
     StoryGraph path;
-    for (auto id = route.start; !id.empty();) {
+    for (std::string id = ids.size() ? std::string(*ids.begin()) : route.start; !id.empty();) {
         const auto &node = route.find(id);
         if (std::find(ids.begin(), ids.end(), id) != ids.end()) {
             if (path.nodes.empty())

@@ -5,14 +5,17 @@ namespace {
 void draw(Scene &s, const Room &m) {
     float t = m.progress(S1_Tomato);
     V root = {0, -.28f, .03f};
-    s.rod(root - V{0, .305f, 0}, root - V{0, .274f, 0}, .269f, 0x8b432c);
-    s.tag = m.state <= Pair1Completed ? 2.f : 0;
-    for (int i = 0; i < 14; i++) {
-        V p = root - V{0, .28f - .02f * i, 0};
-        s.rod(p, p + V{0, .021f, 0}, .195f + .0045f * i, i == 5 || i == 7 ? 0xffbf75 : 0xd57648);
+    s.model(Saucer, root - V{0, .273f, 0}, {.559f, .064f, .559f}, 0x84402e, finish::clay);
+    // Bamboo stake with a pair of garden ties, behind the fruit.
+    V stake = root + V{.112f, 0, .111f};
+    s.rod(stake, stake + V{0, 1.012f, 0}, .017f, 0xb2814a);
+    for (float y : {.223f, .471f}) {
+        V node = stake + V{0, y, 0};
+        s.rod(node, node + V{0, .022f, 0}, .022f, 0x77512e);
     }
-    s.rod(root - V{0, .059f, 0}, root, .277f, 0xf69960);
-    s.rod(root, root + V{0, .014f, 0}, .234f, 0x422c25);
+    s.tag = m.state <= Pair1Completed ? 2.f : 0;
+    s.model(Planter, root - V{0, .127f, 0}, {.521f, .301f, .521f}, 0xbc633e, finish::clay);
+    s.rod(root - V{0, .036f, 0}, root + V{0, .007f, 0}, .225f, 0x37231b, 0, finish::earth);
     for (int i = 0; i < 19; i++) {
         float r = .07f + .025f * (i % 6);
         s.ball(root + V{r * cosf(i * 2.4f), .014f, r * sinf(i * 2.4f)}, {.032f, .023f, .03f},
@@ -20,34 +23,50 @@ void draw(Scene &s, const Room &m) {
     }
     float h = .58f + .33f * t;
     auto stem = [&](float u) { return root + V{.041f * sinf(7 * u), h * u, .036f * u}; };
+    for (float y : {.237f, .485f}) {
+        V node = stake + V{0, y, 0}, branch = stem(y / h);
+        for (float dx : {-.016f, .016f})
+            s.rod(node + V{dx, 0, 0}, branch - V{dx, 0, 0}, .006f, 0xe0c497);
+    }
+    // A slanted wooden plant label, planted in the soil instead of floating on the pot.
+    V marker = root + V{-.147f, .049f, -.065f};
+    s.add(Cube, marker, {.068f, .013f, 0}, {-.041f, .19f, .01f}, {0, 0, .009f}, 0xdab27e, 0, 1);
+    for (int i = 0; i < 3; ++i)
+        s.add(Cube, marker + V{-.014f + .003f * i, .066f - .014f * i, -.004f},
+              {.042f - .005f * i, .008f, 0}, {0, .004f, 0}, {0, 0, .003f}, 0x55432b);
     for (int i = 0; i < 9; i++)
         s.rod(stem(i / 9.f), stem((i + 1) / 9.f), .021f - i * .0014f, 0x75a544);
     for (int i = 0; i < 8; i++) {
         float sign = i % 2 ? 1.f : -1.f;
         V p = stem(.18f + i * .115f);
         float size = (.31f + .055f * t) * (i > 5 ? .72f : 1);
-        V dir{sign * size, .1f + .066f * sinf(i * 3.73f), .15f * cosf(i * 2.f)};
-        s.rod(p, p + dir * .73f, .009f, 0x8fc447);
-        for (int j : {-1, 0, 1}) {
-            V leaf = dir * (j ? .46f : .67f) + V{0, j ? -.08f : -.038f, j * .102f};
-            V base = p + dir * (j ? .39f : .58f);
-            s.add(Sphere, base + leaf * .5f, leaf, {0, .042f, -.035f}, {0, .056f, .123f},
-                  j ? 0x479541 : 0x7abf3d, .075f);
-            s.rod(base, base + leaf * .82f + V{0, .018f, -.014f}, .003f, 0xa2cb56);
+        V dir{sign * size, .105f + .055f * sinf(i * 3.73f), .176f * cosf(i * 2.f)};
+        s.rod(p, p + dir * .69f, .006f, 0x738635);
+        for (int j = -2; j <= 2; ++j) {
+            float f = j == 0 ? .65f : abs(j) == 1 ? .49f : .29f;
+            V leaf = dir * (j ? .365f : .596f) + V{0, -.113f + i * .012f, j * .087f};
+            V base = p + dir * f;
+            V across = cross(leaf, V{0, 1, -.39f + .31f * sinf(i + j * 2.f)}).unit();
+            V up = cross(across, leaf).unit();
+            s.add(Leaf, base + leaf * .5f, leaf, up * .108f, across * (j ? .093f : .14f),
+                  j ? 0x477333 : 0x628532, 0, finish::foliage);
         }
     }
     if (m.state <= Pair1Completed)
         for (int i = 0; i < 3; i++) {
-            V p = root + V{(i - 1) * .167f, h * (i == 1 ? .36f : .61f), -.185f};
-            float d = .112f + .105f * t;
-            s.rod(stem(.84f), p, .009f, 0x8fc447);
-            int color = ((105 + int(144 * t)) << 16) | ((172 - int(122 * t)) << 8) | 29;
-            s.ball(p, {d, .91f * d, d}, color, .19f);
+            V p = root + V{(i - 1) * .167f, h * (i == 1 ? .36f : .58f + i * .038f), -.185f};
+            float d = (.112f + .105f * t) * (1.f - .048f * i);
+            V joint = p + V{(i - 1) * -.029f, .65f * d, .026f};
+            s.rod(stem(.84f), joint, .009f, 0x628430);
+            s.rod(joint, p, .01f, 0x7ea237);
+            int color = ((98 + int(136 * t)) << 16) | ((145 - int(104 * t)) << 8) | 19;
+            s.model(Fruit, p, {d, .97f * d, d}, color, finish::skin);
             for (int k = 0; k < 5; k++) {
                 float a = 2 * pi * k / 5;
-                V leaf{cosf(a) * d * .31f, -.11f * d, sinf(a) * d * .31f};
-                s.add(Sphere, p + V{0, d * .48f, 0} + leaf * .5f, leaf, {0, .023f, 0},
-                      {-sinf(a) * .026f, 0, cosf(a) * .026f}, 0x498235);
+                V radial{cosf(a), 0, sinf(a)};
+                V leaf = (radial * .36f - V{0, .067f, 0}) * d;
+                s.add(Leaf, p + V{0, d * .47f, 0} + leaf * .5f, leaf, {0, .027f, 0},
+                      {-sinf(a) * .029f, 0, cosf(a) * .029f}, 0x4d6929, 0, finish::foliage);
             }
         }
     s.tag = 0;

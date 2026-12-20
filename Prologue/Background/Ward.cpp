@@ -38,13 +38,13 @@ void Map::archive(Scene &s) {
         }
     }
     if (cam.eye.z > 15 && cam.eye.z < 33) {
-        for (int row = 0; row < 9; row++)
-            for (int col = 0; col < 23; col++) {
-                V p{9.71f, .334f + row * .39f, 22.32f + col * .33f};
-                s.box(p, {.069f, .375f, .318f}, casein);
-                s.add(Cube, p - V{.04f, 0, 0}, {0, 0, .301f}, {0, .322f, 0}, {-.008f, 0, 0}, casein, 0,
-                      2);
-            }
+        for (int i = 0; i < 8; ++i) {
+            V p{9.71f, 1.9f, 22.6f + i * .98f};
+            s.box(p, {.08f, 3.6f, .96f}, green);
+            for (int j = 0; j < 6; ++j)
+                s.box(p + V{-.05f, 1.21f - j * .08f, 0}, {.03f, .04f, .73f}, coal);
+            s.box(p + V{-.05f, .22f, -.35f}, {.04f, .4f, .05f}, steel);
+        }
         for (int j = 0; j < 9; j++) {
             V p{5.84f + .59f * j, 1.64f, 29.41f};
             s.box(p, {.41f, 1.14f, .19f}, 0x716548);
@@ -64,7 +64,7 @@ void Map::archive(Scene &s) {
         if (cosf(a) < -.967f)
             continue;
         V n{sinf(a), 0, cosf(a)}, u{cosf(a), 0, -sinf(a)};
-        s.add(Cube, chair + n * 8.14f + V{0, 6, 0}, u * 1.13f, {0, 12, 0}, n * .18f, steel, 0, 5);
+        s.add(Cube, chair + n * 8.14f + V{0, 6, 0}, u * 1.13f, {0, 12, 0}, n * .18f, steel);
         for (int j = 0; j < 12; j++) {
             V p = chair + n * 7.9f + V{0, .5f + j * .97f, 0};
             s.add(Cube, p, u * 1.1f, {0, .067f, 0}, n * .4f, coal);

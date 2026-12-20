@@ -1,27 +1,27 @@
 # 시간 관리국 · Windows 실행 안내
 
-## 현재 기본 버전 · 아틀라스 프롤로그와 Stage 1
+## 기본 실행 파일
 
-[AtlasPrologue.exe](Windows/AtlasPrologue.exe) 한 파일로 두 구간을 플레이합니다. [프롤로그](Prologue/README.md)를 마치면 타이틀에서 4초 뒤 첫 번째 방으로 넘어갑니다. Enter를 누르면 바로 이어집니다.
+[AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행합니다. 시작 화면에서 **게임 시작**을 클릭하거나 Enter를 누르세요. F1로 시작 화면에 돌아갈 수 있습니다.
 
-원하는 구간으로 바로 가려면 `AtlasPrologue.exe --start=yard`처럼 구간 ID를 지정하세요. 구간 목록과 소품·배경·배치별 작업 방법은 [팀 개발 가이드](README.md#팀-개발-가이드)에 있습니다.
+### Stage 1 · 나무와 다리
 
-## Flicker Stage 1 · 첫 번째 방
+정면의 부서진 다리를 좌클릭하고 오른쪽 화분 속 나무를 우클릭합니다. F로 다리에서 나무로 5초를 보내세요. 휠로 전송량을 줄였다면 남은 시간을 같은 방향으로 더 보내면 됩니다. 다리를 건너 출구를 통과하면 다음 방으로 이어집니다.
 
-프롤로그에서 F9를 누르거나 `AtlasPrologue.exe --stage1`을 실행하면 첫 번째 방부터 시작합니다. F2로 숙소에 돌아갈 수 있습니다. M으로 바꾼 음향 설정은 두 구간에서 유지됩니다.
+### Stage 2 · 토마토와 사원증
 
-WASD로 이동하고 마우스로 조준합니다. 청록색 대상은 좌클릭으로 과거에, 주황색 대상은 우클릭으로 미래에 지정합니다. 두 대상을 고른 뒤 F로 동시에 시간을 옮기세요. 시선을 돌려도 선택은 유지됩니다.
+전선을 좌클릭하고 토마토를 우클릭한 뒤 F로 시간을 옮기세요. E로 토마토를 먹고, 액자와 서랍 배터리, 사원증과 얼음을 각각 연결하세요. 사원증을 챙겨 도어록에 태그하고 열린 문을 통과합니다.
 
-- E로 토마토를 먹거나 사진을 확대하고, 서랍 열기와 사원증 획득·태그를 진행합니다. 마지막에는 열린 문을 직접 통과하세요.
-- Esc로 사진을 닫거나 선택을 취소합니다. 선택이 없으면 일시 정지합니다. R로 방을 처음부터 다시 시작하고, 일시 정지 또는 완료 화면에서 Q로 종료합니다.
-- 개발용 PowerShell에서 아래 명령으로 통합본을 빌드하고 전환과 퇴실을 검증할 수 있습니다. 테스트는 숨긴 창에서 실행되며 `build/stage1-*.png`에 장면을 저장합니다.
+두 방 모두 WASD 이동, 마우스 조준, F 전송, Esc 선택 취소 또는 일시 정지, R 현재 방 재시작, M 음향 전환을 사용합니다. 일시 정지나 완료 화면에서는 Q로 종료합니다.
 
-```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --target AtlasPrologue
-ctest --test-dir build -C Release -R stage1_walk --output-on-failure
-.\build\Release\AtlasPrologue.exe --stage1
-```
+| 구간 | 키 | 실행 인수 |
+| --- | --- | --- |
+| 시작 화면 | F1 | `--start=menu` |
+| 나무와 다리 | F9 | `--start=stage1` |
+| 토마토와 사원증 | F10 | `--start=stage2` |
+| [선택 프롤로그](Prologue/README.md) | F2 | `--start=service` |
+
+[빌드와 테스트](README.md#빌드와-테스트)의 `stage1_walk`는 시작 화면부터 두 방의 퇴실까지 확인합니다.
 
 ## 기존 본편
 

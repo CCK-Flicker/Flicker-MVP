@@ -38,7 +38,7 @@ struct Renderer {
     ComPtr<IDWriteFactory> writer;
     ComPtr<ID2D1SolidColorBrush> brush;
     std::map<int, ComPtr<IDWriteTextFormat>> fonts;
-    int start[3]{}, count[3]{};
+    int start[MeshCount]{}, count[MeshCount]{};
     Scene scene;
     Camera camera;
     float sx = 1, sy = 1;
@@ -47,7 +47,7 @@ struct Renderer {
     void draw(const Game &g, const wchar_t *capture = nullptr);
     void renderScene(Camera view, V focus, float palette, float seconds,
                      const std::function<void()> &overlay, const wchar_t *capture = nullptr);
-    ComPtr<ID3D11ShaderResourceView> artwork[5];
+    std::array<ComPtr<ID3D11ShaderResourceView>, 2> artwork;
     void screenshot(const wchar_t *path);
     void rect(float x, float y, float width, float height, int rgb, float a = 1);
     void panel(float x, float y, float width, float height, float radius, int rgb, float a = 1);

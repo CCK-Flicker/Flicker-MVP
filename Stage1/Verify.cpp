@@ -1,4 +1,5 @@
-#include "../tests/Walk.h"
+#include "../Campaign/Campaign.h"
+#include "../Campaign/Opening.h"
 #include "Room.h"
 #include <stdexcept>
 namespace dot::stage1 {
@@ -6,41 +7,52 @@ void verify(HWND window, bool shots) {
     Renderer renderer;
     if (shots)
         renderer.init(window, true);
-    Campaign game(tests::walk({"service", "recall", "title", "stage1"}));
+    Campaign game;
     Input in;
     int completions = 0;
     auto require = [](bool ok, const char *what) {
         if (!ok)
             throw std::runtime_error(what);
     };
-    game.load("recall");
-    for (int i = 0; i < 63 * 60 + 5; ++i)
-        game.tick(in);
-    require(game.map.place == Place::Title && !game.stage && !game.capture(), "title before stage 1");
+    require(game.current().id == "menu" && !game.capture(), "office menu");
     if (shots)
-        game.draw(renderer, L"stage1-title.png");
-    game.loseFocus();
-    for (int i = 0; i < 250; ++i)
-        game.tick(in);
-    require(game.paused() && !game.stage, "pause at title");
-    in.pressed[VK_ESCAPE] = true;
-    game.tick(in);
-    in.held['W'] = true;
-    for (int i = 0; i < 250 && !game.stage; ++i)
-        game.tick(in);
-    require(game.stage && game.capture() && !in.held['W'], "automatic handoff");
-    in.pressed[VK_F2] = true;
-    game.tick(in);
-    require(!game.stage && game.map.place == Place::Service, "return to prologue");
-    in.pressed[VK_F9] = true;
-    game.tick(in);
-    require(game.stage && game.capture(), "stage shortcut");
-    in.pressed[VK_F2] = true;
-    game.tick(in);
-    game.load("title");
+        game.draw(renderer, L"office-menu.png");
     in.pressed[VK_RETURN] = true;
     game.tick(in);
-    require(game.stage && dynamic_cast<Room &>(*game.stage).state == Wake, "manual handoff");
+    require(game.current().id == "stage1" && game.capture(), "menu -> bridge");
+    auto &training = dynamic_cast<Opening &>(*game.stage).game;
+    auto advance = [&](int ticks) {
+        for (int i = 0; i < ticks; ++i)
+            game.tick(in);
+    };
+    advance(10);
+    if (shots)
+        game.draw(renderer, L"stage1-start.png");
+    training.cam.look({0, 0, 5});
+    in.left = true;
+    game.tick(in);
+    in.pressed[VK_ESCAPE] = true;
+    game.tick(in);
+    require(!game.paused() && training.tx.past < 0, "cancel bridge");
+    in.left = true;
+    game.tick(in);
+    training.cam.look({3, 1.48f, 3.8f});
+    in.right = true;
+    game.tick(in);
+    require(training.available() == 5000, "bridge -> sapling");
+    training.cam.yaw = 0;
+    training.cam.pitch = -.15f;
+    in.pressed['F'] = true;
+    game.tick(in);
+    advance(100);
+    require(training.solved() && training.time(Bridge) == 0 && training.time(Plant) == 5000,
+            "restored bridge and grown tree");
+    if (shots)
+        game.draw(renderer, L"stage1-restored.png");
+    in.held['W'] = true;
+    for (int i = 0; i < 400 && game.current().id == "stage1"; ++i)
+        game.tick(in);
+    require(game.current().id == "stage2" && game.capture() && !in.held['W'], "crossing -> stage 2");
     Room &m = dynamic_cast<Room &>(*game.stage);
     auto frame = [&](int count = 1) {
         while (count--) {
@@ -86,7 +98,7 @@ void verify(HWND window, bool shots) {
         key('F');
         require(m.progress(a) == .5f && m.progress(b) == .5f && m.valid(), "concurrent animation");
         if (result == Pair1Completed)
-            shot(L"stage1-transfer.png");
+            shot(L"stage2-transfer.png");
         frame(60);
         require(m.state == result && m.progress(a) == 1 && m.progress(b) == 1 && !m.transfer, "commit");
     };
@@ -129,7 +141,7 @@ void verify(HWND window, bool shots) {
     turn(false);
     require(stopped > 1 && m.body.p.z == stopped, "look at workbench collision");
     key('R');
-    shot(L"stage1-start.png");
+    shot(L"stage2-start.png");
     pick(S1_Wire, true);
     key('F');
     require(!m.transfer, "single target");
@@ -151,14 +163,14 @@ void verify(HWND window, bool shots) {
     execute(Pair1Completed);
     frame(36);
     aim(S1_Tomato);
-    shot(L"stage1-light.png");
+    shot(L"stage2-light.png");
     key('E');
     key('E');
     require(m.state == TomatoConsumed, "eat");
     face(m.view.eye + V{0, 0, 1});
     walk('D', 72);
     face({1.5f, 1.15f, 2.24f});
-    shot(L"stage1-desk.png");
+    shot(L"stage2-desk.png");
     aim(S1_DrawerBattery);
     key('E');
     require(m.drawer == 0, "locked");
@@ -168,7 +180,7 @@ void verify(HWND window, bool shots) {
     aim(S1_Frame);
     key('E');
     require(m.photo, "observe");
-    shot(L"stage1-photo.png");
+    shot(L"stage2-photo.png");
     key(VK_ESCAPE);
     aim(S1_DrawerBattery);
     key('E');
@@ -177,7 +189,7 @@ void verify(HWND window, bool shots) {
     aim(S1_EmployeeCard);
     key('E');
     require(m.state == DrawerOpened, "broken card");
-    shot(L"stage1-card.png");
+    shot(L"stage2-card.png");
     pick(S1_EmployeeCard, true);
     face(m.view.eye + V{1, 0, 0});
     walk('W', 15);
@@ -185,7 +197,7 @@ void verify(HWND window, bool shots) {
     key('E');
     require(m.state == DrawerOpened, "frozen");
     pick(S1_DoorIce, false);
-    shot(L"stage1-ice.png");
+    shot(L"stage2-ice.png");
     execute(Pair3Completed);
     key('E');
     require(m.state == Pair3Completed && !m.door, "missing card");
@@ -204,11 +216,11 @@ void verify(HWND window, bool shots) {
     frame(63);
     require(m.state == CardTagged && !completions, "tag alone");
     face(m.view.eye + V{1, 0, 0});
-    shot(L"stage1-door.png");
+    shot(L"stage2-door.png");
     walk('W', 65);
     frame(180);
     require(completions == 1 && m.state == Stage1Completed, "exit crossing");
-    require(!game.capture() && game.finished(), "release mouse after stage 1");
+    require(!game.capture() && game.finished(), "release mouse after stage 2");
     key('R');
     require(m.state == Wake && !m.door && !m.drawer && !m.photo && m.walls.size() == Room{}.walls.size(),
             "reset");
