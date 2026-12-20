@@ -4,3 +4,10 @@ dist/
 *.local
 *.log
 .DS_Store
+build/
+out/
+.vs/
+*.user
+*.pdb
+failure.txt
+verification.txt
