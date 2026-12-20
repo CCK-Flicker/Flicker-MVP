@@ -67,7 +67,7 @@ bool Game::solved() const {
     case 0:
         return stamp && tool;
     case 1:
-        return time(Plant) == 5000;
+        return tutorial ? time(Bridge) == 0 : time(Plant) == 5000;
     case 2:
         return time(Clock) == 6000;
     case 3:

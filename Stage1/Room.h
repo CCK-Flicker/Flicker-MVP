@@ -27,6 +27,7 @@ struct Room final : Stage {
     Target past = None, future = None;
     static constexpr int duration = 120, slide = 30, opening = 60;
     static constexpr int rise = 180;
+    static constexpr int capacity(Target id) { return id == S1_Clock ? 2 * duration : duration; }
     // Age is conserved. Wire, frame and card start at the end of their timeline.
     std::array<int, None> age{};
     int wakeTicks = 0, drawer = 0, door = 0;

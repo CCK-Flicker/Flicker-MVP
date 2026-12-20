@@ -15,7 +15,8 @@ Layout firstRoom() {
                 onDesk(props::battery, {.08f, .81f, .04f}),
                 {&props::frame, {-3.77f, 1.52f, -.97f}, 1},
                 onDesk(props::card, {.08f, .972f, -.36f}),
-                {&props::lock, {3.81f, 1.39f, 1.49f}}}};
+                {&props::lock, {3.81f, 1.39f, 1.49f}},
+                {&props::clock, {-.12f, 1.73f, 2.71f}}}};
     l.lookAt = l.item(S1_Wire).point({0, -.11f, -.14f});
     l.walls = {{{{1, -.1f, 0}, {11, .2f, 6.4f}}},
                {{{0, 1.6f, 3.1f}, {8, 3.2f, .2f}}},

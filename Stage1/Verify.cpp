@@ -227,6 +227,8 @@ void verify(HWND window, bool shots) {
     shot(L"stage1-tomato.png");
     execute(PowerRestored);
     frame(36);
+    aim(S1_Clock);
+    shot(L"stage1-clock.png");
     aim(S1_Tomato);
     shot(L"stage1-light.png");
     key('E');
