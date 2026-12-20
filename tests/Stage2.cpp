@@ -115,6 +115,20 @@ void verify(Renderer *r) {
         tick(48);
         check(m.access, "access");
     };
+    auto dropPositions = [&](int color) {
+        Scene scene;
+        m.compose(scene);
+        auto component = [color](int shift) {
+            return static_cast<float>((color >> shift) & 255) / 255.f;
+        };
+        std::vector<std::array<float, 3>> positions;
+        for (const auto &sphere : scene.data[Opaque][Sphere]) {
+            if (sphere.color.x == component(16) && sphere.color.y == component(8) &&
+                sphere.color.z == component(0))
+                positions.push_back({sphere.pos.x, sphere.pos.y, sphere.pos.z});
+        }
+        return positions;
+    };
     auto toWash = [&]() {
         move(0, 0);
         move(-8.55f, 0);
@@ -185,8 +199,20 @@ void verify(Renderer *r) {
     move(6.92f, -1.05f);
     m.view.look({6.89f, 1.39f, 2});
     capture(L"stage2-thaw.png");
+    constexpr int tankWater = 0x83daee;
+    const auto tankDrops = dropPositions(tankWater);
+    check(!tankDrops.empty(), "visible tank droplets");
+    tick(27);
+    check(dropPositions(tankWater) == tankDrops, "tank droplets remain suspended");
+    capture(L"stage2-thaw-still.png");
     move(6.91f, 0);
-    exchange(Hatch, Bucket);
+    fire(Hatch, true);
+    fire(Bucket, false);
+    check(m.valid(), "hatch and tank exchange");
+    holdTransfer(Room::duration / 2);
+    check(dropPositions(tankWater) == tankDrops, "tank droplets stay still during transfer");
+    holdTransfer(Room::duration / 2);
+    check(m.ready(Hatch) && m.ready(Bucket) && dropPositions(tankWater).empty(), "tank fully drained");
     m.view.look({8.08f, 1.02f, 2});
     capture(L"stage2-lowered.png");
     use(Hatch);
@@ -199,12 +225,23 @@ void verify(Renderer *r) {
     check(m.heating, "powered heater");
     face(Heater);
     capture(L"stage2-glow.png");
+    constexpr int meltWater = 0xabe3ff;
+    const auto heaterDrops = dropPositions(meltWater);
+    check(!heaterDrops.empty(), "visible heater droplets");
+    tick(27);
+    check(dropPositions(meltWater) == heaterDrops, "heater droplets remain suspended");
+    capture(L"stage2-glow-still.png");
     fire(Heater, false);
     fire(Mug, true);
     tick(19);
     m.view.look({10.08f, 1.25f, 2});
     capture(L"stage2-heater.png");
-    holdTransfer(Room::duration);
+    check(m.valid(), "heater exchange");
+    holdTransfer(Room::duration / 2);
+    check(dropPositions(meltWater) == heaterDrops, "heater droplets stay still while ice melts");
+    capture(L"stage2-heater-melting.png");
+    holdTransfer(Room::duration / 2);
+    check(m.ready(Heater) && dropPositions(meltWater).empty(), "melt complete");
     use(Heater);
     check(m.key, "key");
     descend();

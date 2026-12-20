@@ -60,10 +60,11 @@ void balance(Scene &s, const Room &m) {
         l.alpha = .28f;
         l.rod({0, -.36f, 0}, {0, .217f, 0}, .373f, 0x92c2cb);
     });
-    for (int i = 0; i < 5 && !m.ready(Bucket); ++i) {
-        float t = fmodf(m.time * 1.54f + i * .2f, 1);
-        s.ball({left.x, (left.y - .4f) * (1 - t * t), left.z - .185f}, {.032f, .058f, .032f}, 0x83daee,
-               .42f);
+    // The drops hang below the original leak, including while the tank rises.
+    if (!m.ready(Bucket)) {
+        const V leak = center + V{-1.235f, -.96f, -.185f};
+        for (float gap : {.025f, .084f, .19f, .347f, .516f})
+            s.ball(leak - V{0, gap, 0}, {.032f, .058f, .032f}, 0x83daee, .42f);
     }
     s.tag = 0;
     panel(s, {5.65f, .027f, 2.17f}, {1.18f, .053f, .86f}, coal);
@@ -125,11 +126,14 @@ void thaw(Scene &s, const Room &m, Target id) {
                 s.box({-.207f, -.197f, -.194f}, {.053f, .188f, .081f}, trim);
                 s.rod({-.207f, -.069f, -.255f}, {-.207f, -.069f, -.115f}, .019f, brass);
             }
-            if (warm)
-                for (int i = 0; i < 5; ++i)
-                    s.ball(
-                        {-.39f + .088f * i, -.12f - .23f * fmodf(m.time * 1.46f + i * .24f, 1), -.473f},
-                        {.021f, .046f, .021f}, 0xabe3ff, .5f);
+            if (warm) {
+                constexpr V suspendedDrops[] = {
+                    {-.393f, -.270f, -.473f}, {-.301f, -.185f, -.473f}, {-.214f, -.330f, -.473f},
+                    {-.129f, -.235f, -.473f}, {-.041f, -.282f, -.473f},
+                };
+                for (V p : suspendedDrops)
+                    s.ball(p, {.021f, .046f, .021f}, 0xabe3ff, .5f);
+            }
         }
     } else if (id == Mug)
         vessel(s, u, true);
