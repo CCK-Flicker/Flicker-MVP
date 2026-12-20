@@ -13,6 +13,8 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 
 ## 팀 개발 가이드
 
+새로 만들거나 수정하는 모든 그래픽은 [그래픽 품질 기준과 대표 화면](docs/graphics-quality.md)을 기준으로 검수합니다.
+
 메뉴와 Stage 1은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 2의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
 
 현재 게임의 실행 대상은 **AtlasPrologue**입니다. [구간 연결](Campaign/Route.cpp)에서 플레이 순서를 정하고, 각 구간에서 좌표·소품·배경을 조합합니다. 새 구간은 [검문소 예제](Stages/Checkpoint)에서 시작할 수 있습니다.
