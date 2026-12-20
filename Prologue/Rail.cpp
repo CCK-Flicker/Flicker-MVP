@@ -1,0 +1,225 @@
+#include "Map.h"
+namespace dot {
+static void reactor(Scene &s, V c, float t) {
+    s.rod(c - V{0, 56, 0}, c + V{0, 61, 0}, 14, 0x273134);
+    for (int j = -1; j <= 1; j++) {
+        V p = c + V{0, j * 15.f, 0};
+        s.rod(p - V{0, 2.22f, 0}, p + V{0, 2.22f, 0}, 16.37f, coal);
+        for (float d : {-2.33f, 2.33f}) {
+            ring(s, p + V{0, d, 0}, 16.45f, .31f, steel);
+            ring(s, p + V{0, d * .8f, 0}, 16.41f, .076f, white, .88f);
+        }
+        for (int k = 0; k < 72; k++) {
+            float a = k * pi / 36 + t * (j ? .094f : -.113f);
+            V r{16.49f * sinf(a), 0, 16.49f * cosf(a)};
+            s.rod(p + r - V{0, 1.82f, 0}, p + r + V{.57f * cosf(a), 1.82f, -.57f * sinf(a)}, .34f,
+                  steel);
+            if (!(k % 9))
+                s.ball(p + r * 1.048f, {.25f, .25f, .25f}, red, 1);
+        }
+    }
+}
+void Map::transit(Scene &s) {
+    float t = elapsed;
+    bool twin = place == Place::Parallel;
+    bool tunnel = !twin && t < 15;
+    s.box({0, -.23f, 0}, {3.65f, .46f, 5.4f}, coal);
+    s.box({0, 3.49f, 0}, {3.65f, .36f, 5.4f}, coal);
+    for (float a : {-1.f, 1.f}) {
+        for (float k : {0.f, 3.29f})
+            s.box({a * 1.79f, k, 0}, {.16f, .84f, 5.4f}, green);
+        for (float z : {-2.62f, 2.62f})
+            s.box({a * 1.78f, 1.6f, z}, {.17f, 3.2f, .19f}, coal);
+        s.box({0, 1.66f + a * 1.58f, 2.51f}, {3.62f, .48f, .43f}, green);
+        s.box({0, 1.5f, -2.6f}, {3.6f, 3.2f, .3f}, green);
+        if (tunnel)
+            s.rod({a * 1.1f, -.31f, 2}, {a * 1.1f, -.31f, 63}, .088f, steel);
+    }
+    if (tunnel) {
+        for (float a : {-1.f, 1.f})
+            s.box({a * 3, 1, 35}, {.5f, 7, 90}, coal);
+        s.box({0, 4.3f, 35}, {7, .5f, 90}, coal);
+        s.box({0, 1.8f, 63}, {7, 5, .5f}, coal);
+        for (int i = 0; i < 18; i++) {
+            float z = i * 4 - fmodf(t * 16, 4.f);
+            for (float a : {-1.f, 1.f}) {
+                s.box({a * 2.68f, 1.58f, z}, {.17f, 5.4f, .34f}, steel);
+                s.box({a * 2.5f, 1, z}, {.1f, .092f, .98f}, i % 4 ? white : red, .79f);
+            }
+            s.box({0, 3.83f, z}, {5.7f, .23f, .25f}, steel);
+        }
+        return;
+    }
+    float m = twin ? t : t - 15;
+    auto track = [](float z) { return V{.0085f * z * z, -.64f - .042f * z, z}; };
+    for (int j = 0; j < 47; j++) {
+        float z = 2 + j * 1.4f - fmodf(m * 10, 1.4f);
+        V p = track(z), q = track(z + 1.4f);
+        V f = (q - p).unit(), side = cross({0, 1, 0}, f).unit();
+        s.add(Cube, p, side * 4.3f, {0, .42f, 0}, f * 2.34f, 0x303c3b);
+        s.add(Cube, p + V{0, .25f, 0}, side * 2.65f, {0, .115f, 0}, f * .21f, steel);
+        for (float a : {-1.f, 1.f}) {
+            V r = side * a + V{0, .37f, 0};
+            s.rod(p + r, q + r, .061f, steel);
+            s.rod(p + side * (2 * a), q + side * (2 * a), .07f, rust);
+            if (j % 3 == 0)
+                s.ball(p + side * (1.85f * a) + V{0, .35f, 0}, {.15f, .115f, .18f}, white, 1);
+        }
+    }
+    s.box({0, 1, 81}, {179, 88, .3f}, white, 0, 4);
+    s.box({0, 34, 24}, {143, 1, 115}, coal);
+    s.box({0, -36, 24}, {146, 1, 114}, coal);
+    for (float side : {-1.f, 1.f}) {
+        for (int i = 0; i < 10; i++) {
+            float z = 9.7f * i - 13 - fmodf(m * 3, 9.7f);
+            float x = side * (36 + 5 * cosf(i * 2.68f));
+            s.box({x, -4, z}, {9, 59, 9.57f}, 0x343e42);
+            for (int k = 0; k < 4; k++)
+                s.box({x - side * 4.74f, -4, z + k * 2.37f - 3.9f}, {.61f, 59, .27f}, steel);
+            for (int j = 0; j < 21; j++)
+                for (int k = 0; k < 6; k++) {
+                    s.box({x - side * 4.53f, j * 2.2f - 20, z + k * 1.42f - 3.84f}, {.19f, .76f, 1.06f},
+                          (i + j + k) % 7 ? 0x172625 : casein, (i + j + k) % 7 ? 0 : .49f);
+                }
+        }
+    }
+    reactor(s, {-25, 0, 36 - m * 4.73f}, t);
+    for (int j = 0; j < 6; j++) {
+        float y = -5 - j * 4.2f;
+        s.box({0, y, 16 + j * 7.f}, {89, .65f, 3}, steel);
+        for (int i = 0; i < 36; i++) {
+            float x = fmodf(i * 2.52f + t * 3.8f, 91.f) - 45.f;
+            s.box({x, y + .72f, 16 + j * 7.f}, {1.9f, .9f, 1.17f}, green);
+            s.box({x + .97f, y + .83f, 15.4f}, {.138f, .13f, .13f}, white, 1);
+        }
+    }
+    for (int i = 0; i < 13; i++) {
+        V p{31 - i * 4.2f - m * 2.6f, 5.4f, 53 - m * 2};
+        s.box(p, {4.03f, 2.5f, 2.7f}, i ? green : rust);
+        s.box(p - V{0, 0, 1.41f}, {2.8f, .44f, .16f}, white, .52f);
+    }
+    V l{18 - m * 2.1f, 7, 26};
+    s.box(l, {4.2f, 1.45f, 2.33f}, steel);
+    for (float a : {-1.f, 1.f})
+        s.rod(l + V{a * 1.63f, 0, 0}, l + V{a * 1.63f, 27, 0}, .042f, coal);
+    if (twin) {
+        float d = std::max(0.f, fabsf(t - 6) - 2);
+        float z = (t < 6 ? 1.f : -1.f) * d * d * 1.21f;
+        V p{4.65f, .05f, z};
+        for (float h : {.68f, 2.65f})
+            s.box(p + V{-1.67f, h, 0}, {.14f, .49f, 8}, green);
+        for (float a : {-1.f, 1.f}) {
+            s.box(p + V{-1.67f, 1.51f, a * 1.47f}, {.19f, 2.41f, .2f}, steel);
+            s.rod(p + V{.13f, .3f, a * 1.44f}, p + V{.13f, 3.f, a * 1.44f}, .045f, casein);
+        }
+        s.box(p + V{.49f, 2.78f, 0}, {.31f, .05f, 2.1f}, white, 1);
+        s.box(p + V{.51f, 1.38f, 0}, {.136f, 1.33f, 2.4f}, green);
+        s.box(p, {3.4f, 1, 8}, green);
+        s.box(p + V{0, 3.1f, 0}, {3.44f, .43f, 8}, green);
+        s.box(p + V{1.6f, 1.5f, 0}, {.23f, 3, 8}, steel);
+        for (float a : {-1.f, 1.f})
+            s.box(p + V{0, 1.5f, a * 3.9f}, {3.44f, 3, .15f}, coal);
+        worker(s, p + V{-.94f, 0, 0}, -pi * .5f + .8f * (1 - ease((t - 3) / 2)));
+        s.box(p + V{0, .5f, 0}, {.65f, .97f, 1.17f}, green);
+    }
+}
+void Map::film(Scene &s) {
+    if (place == Place::Title)
+        return;
+    float t = elapsed;
+    cam = {};
+    cam.eye = {0, 1.6f, 0};
+    if (t < 10 || t >= 50) {
+        cam.eye = {4.18f, t < 10 ? 1.61f : .38f + ease((t - 50) / 5) * .76f, 38.4f};
+        cam.look({4, t < 10 ? 1.81f : .15f + ease((t - 50) / 5) * 1.38f, 42});
+        cam.fov = 66 + (t < 10 ? 11 * sinf(t * 4) * ease(t / 5) : 0);
+        archive(s);
+        s.box({4, -.1f, 42}, {18, .2f, 18}, steel);
+        if (t > 50) {
+            photo(s, {4, .17f + 1.4f * (1 - ease(t - 50)), 39.6f}, .39f);
+            if (t > 54) {
+                s.box({4, 1.49f, 41}, {1.38f, 1.38f, .14f}, coal);
+                s.box({4, 1.49f, 40.91f}, {1.22f, 1.22f, .05f}, stone, 0, 7);
+            }
+        }
+    } else if (t < 20) {
+        cam.pitch = .28f;
+        s.box({0, 2.1f, 4.02f}, {11, 8, .36f}, green);
+        s.box({0, 4, 1.9f}, {11, .45f, 9}, coal);
+        for (int j = -1; j < 2; j++) {
+            V p{j * .98f, 1, 2.89f};
+            s.box(p + V{0, .83f, 0}, {.64f, 1.13f, .41f}, steel);
+            s.ball(p + V{0, 1.57f, 0}, {.41f, .513f, .434f}, coal);
+            s.box(p + V{0, 1.58f, -.225f}, {.38f, .13f, .035f}, 0x5d898c, .35f);
+            s.box({j * 1.47f, 3.68f, 2.67f}, {1.21f, .082f, .39f}, white, 1);
+        }
+        for (float x : {-.86f, .86f})
+            s.rod({x, -1, 1.38f}, {x, 4, 1.38f}, .086f, steel);
+        ring(s, {0, 2.84f, 0}, 1.57f, .068f, coal);
+        for (float a : {-1.f, 1.f}) {
+            V p{a * .34f, 1.61f + .07f * sinf(t * 2), 1};
+            s.ball(p, {.19f, .25f, .08f}, 0x916f57);
+            s.rod(p, p + V{a * .16f, -.58f, -.36f}, .084f, 0x937567);
+            s.rod(p, p + V{-a * .162f, .08f, 0}, .032f, 0x93654a);
+            for (int j = 0; j < 4; j++) {
+                V tip = p + V{j * .041f - .062f, .069f, 0};
+                s.rod(tip, tip + V{(j - 2) * .019f, .17f - .017f * abs(j - 2), 0}, .018f, 0x99775b);
+            }
+        }
+        for (int i = 0; i < 110; i++)
+            s.ball({sinf(i * 77.f), fmodf(i * 8.47f + t * .43f, 4.f), 1.41f + .42f * cosf(i * 3.f)},
+                   {.024f, .024f, .024f}, white, .64f);
+    } else if (t < 30) {
+        cam.eye = {.52f, 3.74f, 1 + (t - 20) * .57f};
+        cam.pitch = -.64f;
+        s.box({0, 0, 17}, {19, .12f, 40}, green);
+        for (float x : {-9.f, 9.f})
+            s.box({x, 2.76f, 17}, {.36f, 6, 40}, steel);
+        s.box({0, 2.76f, 37}, {19, 6, .5f}, coal);
+        for (int i = 0; i < 10; i++)
+            for (int j = -3; j <= 3; j++) {
+                V p{j * 2.41f, 0, 4 + i * 3.4f};
+                s.box(p + V{0, .68f, 0}, {1.34f, 1.31f, 2.9f}, steel);
+
+                s.ball(p + V{0, 1.55f, 0}, {.74f, .476f, 1.78f}, casein);
+                s.add(Sphere, p + V{0, 1.63f, -.87f}, {-.39f, 0, 0}, {0, 0, -.47f}, {0, -.434f, 0}, casein,
+                      0, 9);
+                s.box(p + V{0, 1.39f, -.92f}, {.79f, .12f, .71f}, green);
+                for (float a : {-1.f, 1.f}) {
+                    s.rod(p + V{a * .29f, 1.59f, -.51f}, p + V{a * .37f, 1.57f, .32f}, .079f, stone);
+                    s.box(p + V{a * .19f, 1.5f, .82f}, {.31f, .26f, .89f}, casein);
+                    s.box(p + V{a * .644f, 1.45f, 0}, {.055f, .22f, 2.73f}, coal);
+                }
+                s.box(p + V{0, 1.78f, .07f}, {.813f, .053f, .13f}, coal);
+                s.box(p + V{.43f, 1.38f, -1.26f}, {.15f, .053f, .076f}, cyan, .94f);
+            }
+    } else if (t < 40) {
+        cam.eye = {0, 2.11f + ease((t - 35) / 5) * 3.61f, -1};
+        reactor(s, {0, 9, 31}, -t);
+        s.box({0, -.132f, 17}, {60, .21f, 63}, coal);
+        for (int j = 0; j < 30; j++)
+            s.rod({-20, 4.38f, 3 + j * 1.48f}, {20, 4.38f, 3 + j * 1.48f}, .105f, coal);
+        for (int i = 0; i < 36; i++)
+            for (int j = 0; j < 30; j++) {
+                V q{(i - 17.5f) * 1.08f, 0, 3 + j * 1.48f};
+                if (j < 3)
+                    worker(s, q, pi, t > 34);
+                else {
+                    s.box(q + V{0, 1, 0}, {.49f, 1.3f, .4f}, green);
+                    s.box(q + V{0, 1.81f, 0}, {.36f, .49f, .38f}, t > 34 ? stone : rust);
+                }
+                s.rod(q + V{0, 1.43f, 0}, q + V{0, 4.38f, 0}, .032f, steel);
+                float progress = ease((t - 31) / 6);
+                s.rod(q + V{0, 1.92f, 0}, q + V{0, 1.921f + 2.46f * progress, 0}, .034f, amber, .58f);
+                s.rod(q + V{0, 1.925f + 2.46f * progress, 0}, q + V{0, 4.39f, 0}, .034f, cyan, .38f);
+            }
+    } else {
+        cam.eye = {4, 1.56f, 39.67f};
+        cam.look({4, 1.49f, 42});
+        archive(s);
+        worker(s, {4, 0, 41.7f}, pi);
+        for (float y : {1.02f, 1.19f})
+            s.box({4, y, 41.46f}, {.67f, .096f, .027f}, coal);
+    }
+}
+} // namespace dot

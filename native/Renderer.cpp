@@ -19,7 +19,7 @@ struct Vertex {
 };
 struct Params {
     XMFLOAT4X4 vp, sun;
-    F4 eye, mode;
+    F4 eye, mode, clock;
 };
 static XMVECTOR vec(V v) {
     return XMVectorSet(v.x, v.y, v.z, 0);
@@ -213,7 +213,17 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
     if (!w || !h)
         return;
     scene.build(g);
-    camera = g.view();
+    bool outside = (g.mode == Mode::Film || g.mode == Mode::End) && g.result == 3;
+    V focus{0, 1, g.mode == Mode::Home ? 4.f : g.stage == 9 ? 14.f : 10.f};
+    renderScene(g.view(), focus, outside ? 2.f : (!g.stage || g.stage == 10) ? 1.f : 0.f, 0,
+                [&] { hud(g); }, capture);
+}
+void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
+                           const std::function<void()> &overlay, const wchar_t *capture) {
+    resize();
+    if (!w || !h)
+        return;
+    camera = view;
     auto c = ctx.Get();
     c->ClearState();
     c->IASetInputLayout(layout.Get());
@@ -241,8 +251,8 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
         }
     c->Unmap(instances.Get(), 0);
     float aspect = float(w) / h;
-    bool outside = (g.mode == Mode::Film || g.mode == Mode::End) && g.result == 3;
-    V focus{0, 1, g.mode == Mode::Home ? 4.f : g.stage == 9 ? 14.f : 10.f}, up{0, 1, 0};
+    bool outside = palette == 2;
+    V up{0, 1, 0};
     auto sun = XMMatrixLookAtLH(vec(focus + V{14, 27, -14}), vec(focus), vec(up)) *
                XMMatrixOrthographicLH(39, 39, .1f, 86);
     auto proj = XMMatrixLookToLH(vec(camera.eye), vec(camera.forward()), vec(up)) *
@@ -250,7 +260,9 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
     Params p{};
     XMStoreFloat4x4(&p.sun, sun);
     p.eye = {camera.eye.x, camera.eye.y, camera.eye.z, 1.f / h};
-    p.mode = {0, 0, outside ? 2.f : (!g.stage || g.stage == 10) ? 1.f : 0.f, 1.f / w};
+    p.mode = {0, 0, palette, 1.f / w};
+    V dir = view.forward();
+    p.clock = {seconds, dir.x, dir.y, dir.z};
     auto batch = [&](int index, XMMATRIX matrix) {
         p.mode.y = float(index);
         XMStoreFloat4x4(&p.vp, matrix);
@@ -270,6 +282,11 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
     port.Height = float(h);
     c->RSSetViewports(1, &port);
     c->OMSetRenderTargets(1, buffer.GetAddressOf(), depth.Get());
+    if (palette >= 3) {
+        for (UINT i = 0; i < 5; ++i)
+            c->PSSetShaderResources(i + 2, 1, artwork[i].GetAddressOf());
+        c->PSSetSamplers(1, 1, linear.GetAddressOf());
+    }
     float clear[] = {outside ? 1.f : .17f, outside ? .59f : .25f, outside ? .41f : .24f, 90};
     c->ClearRenderTargetView(buffer.Get(), clear);
     c->ClearDepthStencilView(depth.Get(), D3D11_CLEAR_DEPTH, 1, 0);
@@ -296,7 +313,7 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
     c->OMSetRenderTargets(0, nullptr, nullptr);
     canvas->BeginDraw();
     canvas->SetTransform(D2D1::Matrix3x2F::Scale(sx, sy));
-    hud(g);
+    overlay();
     check(canvas->EndDraw());
     if (capture)
         screenshot(capture);

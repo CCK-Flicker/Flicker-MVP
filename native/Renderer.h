@@ -7,6 +7,7 @@
 #include <wrl/client.h>
 #include <DirectXMath.h>
 #include <map>
+#include <functional>
 namespace dot {
 using Microsoft::WRL::ComPtr;
 using F4 = DirectX::XMFLOAT4;
@@ -72,6 +73,9 @@ struct Renderer {
     void init(HWND hwnd, bool software = false);
     void resize();
     void draw(const Game &g, const wchar_t *capture = nullptr);
+    void renderScene(Camera view, V focus, float palette, float seconds,
+                     const std::function<void()> &overlay, const wchar_t *capture = nullptr);
+    ComPtr<ID3D11ShaderResourceView> artwork[5];
     void screenshot(const wchar_t *path);
     void rect(float x, float y, float width, float height, int rgb, float a = 1);
     void text(float x, float y, float size, const Str &s, int rgb = 0xf5f3df, bool bold = false,
