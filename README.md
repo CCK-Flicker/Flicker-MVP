@@ -1,11 +1,12 @@
 # 시간 관리국 · Department of Time
 
-**튜토리얼 + STAGE 1**　|　Windows 10·11 x64　|　C++20 · DirectX 11
+**튜토리얼 + STAGE 1 + STAGE 2**　|　Windows 10·11 x64　|　C++20 · DirectX 11
 
 [Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 원자로 열차 시작 화면에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
 
 1. **튜토리얼 · 나무와 다리**　시간총을 들고 건너편 출구로 향합니다.
 2. **Stage 1 · 토마토와 사원증**　정전된 방에서 주변을 조사해 출구를 찾습니다.
+3. **Stage 2 · 얼어붙은 비상 열쇠**　이 브랜치에서 빌드한 AtlasPrologue.exe로 이용합니다. 중앙 승강장과 두 방을 조사해 엘리베이터를 타세요. 저장소의 Windows 배포본은 통합 담당자가 별도로 갱신합니다.
 
 WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택한 물체는 시선을 돌려도 해당 색으로 빛납니다. F를 누르고 있는 동안 시간이 옮겨지고, 손을 떼면 멈춥니다. E로 조사합니다. 왼쪽 위 Help는 Tab으로 커서를 꺼내 클릭하거나 H로 열 수 있습니다. Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
 
@@ -56,7 +57,7 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 �
 
 ```mermaid
 flowchart TD
-    menu["menu · 원자로 열차"] --> tutorial["tutorial · 나무와 다리"] --> stage1["stage1 · 토마토와 사원증"]
+    menu["menu · 원자로 열차"] --> tutorial["tutorial · 나무와 다리"] --> stage1["stage1 · 토마토와 사원증"] --> stage2["stage2 · 얼어붙은 비상 열쇠"]
     service["service · 숙소와 정비동"] --> rail["rail · 열차"] --> works["works · 정제동"]
     works --> parallel["parallel · 평행 열차"] --> yard["yard · 집하장"] --> ward["ward · 거주동과 정합실"]
     ward --> chamber["chamber · 의자"] --> title["title · 타이틀"] --> tutorial
@@ -95,6 +96,9 @@ ctest --test-dir build -C Release --output-on-failure
 작업 중인 구간은 `--start=구간ID`로 바로 열 수 있습니다. 변경한 코드는 다시 빌드하고 `build/Release`의 실행 파일로 확인하세요. [Windows](Windows) 폴더에는 배포용 실행 파일이 있습니다.
 
 ```powershell
+# 중앙 승강장에서 바로 플레이
+.\build\Release\AtlasPrologue.exe --start=stage2
+
 # 집하장부터 플레이
 .\build\Release\AtlasPrologue.exe --start=yard
 
@@ -127,7 +131,7 @@ ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --
 
 [안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
-토마토와 사원증 방의 초기 설계는 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)에 있습니다. 현재 버전에서는 소품을 자유롭게 조합하고 전송 방향을 바꿀 수 있습니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
+토마토와 사원증 방의 초기 설계는 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)에 있습니다. 현재 버전에서는 소품을 자유롭게 조합하고 전송 방향을 바꿀 수 있습니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 동선과 검증 방법](docs/stage-2-elevator-flow.md)은 퍼즐 해답을 포함합니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>

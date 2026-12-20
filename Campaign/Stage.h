@@ -9,6 +9,7 @@ struct Stage {
     virtual ~Stage() = default;
     virtual void tick(Input &input) = 0;
     virtual bool finished() const = 0;
+    virtual void enterFrom(const std::string &) {}
     virtual void draw(Renderer &renderer, const wchar_t *file) const = 0;
     virtual bool capture() const { return !paused; }
     virtual void loseFocus() { paused = !finished(); }

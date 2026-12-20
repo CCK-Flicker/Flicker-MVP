@@ -1,4 +1,5 @@
 #include "Campaign.h"
+#include "../Stages/Stage2/Room.h"
 #include "Opening.h"
 #include "Title.h"
 #include "../Stage1/Room.h"
@@ -21,5 +22,15 @@ StoryGraph story() {
                 {"title", Place::Title, "tutorial"},
             },
             {"service"}};
+}
+// Keep the standalone first-room verification route intact. The player and
+// integrated walkthrough use the extended graph, including direct starts.
+StoryGraph playableStory() {
+    auto graph = story();
+    for (auto &node : graph.nodes)
+        if (node.id == "stage1")
+            node.next = "stage2";
+    graph.nodes.push_back({"stage2", makeStage<stage2::Room>, ""});
+    return graph;
 }
 } // namespace dot

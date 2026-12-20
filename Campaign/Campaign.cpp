@@ -108,7 +108,10 @@ void Campaign::tick(Input &in) {
     if (complete() && !current().next.empty()) {
         bool boarded = !stage && map.boarding > 0;
         bool fromStage = bool(stage);
-        load(current().next);
+        const auto &previous = current();
+        load(previous.next);
+        if (stage)
+            stage->enterFrom(previous.id);
         if (boarded && !stage && map.train())
             map.fade = 0;
         if (fromStage || stage)
