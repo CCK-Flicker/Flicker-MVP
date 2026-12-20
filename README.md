@@ -122,7 +122,7 @@ ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --
 
 [안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
-토마토와 사원증 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
+토마토와 사원증 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. 다음 구간인 [얼어붙은 비상 열쇠](docs/stage-2-elevator-flow.md)는 기획상 스테이지 2로, 통합본에서는 별도 ID `elevator`를 제안합니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>
