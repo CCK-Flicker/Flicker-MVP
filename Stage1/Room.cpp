@@ -2,7 +2,7 @@
 namespace dot::stage1 {
 Room::Room(Layout plan) : layout(std::move(plan)), walls(layout.walls) {
     layout.validate();
-    age[S1_Wire] = age[S1_Frame] = age[S1_EmployeeCard] = duration;
+    age[S1_Wire] = age[S1_Frame] = age[S1_EmployeeCard] = age[S1_Clock] = duration;
     body.p = layout.spawn;
     view.eye = body.p + V{0, 1.62f, 0};
     view.fov = 62;

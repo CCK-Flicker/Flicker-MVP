@@ -3,6 +3,48 @@
 namespace dot::stage1 {
 namespace {
 constexpr int blue = 0x67baff, amber = 0xffa659, paper = 0xf5f4e9, ink = 0x08171d, muted = 0xa2b3b9;
+
+const wchar_t *description(const Room &room, Target id) {
+    const bool changed = room.ready(id);
+    switch (id) {
+    case S1_Wire: return changed ? L"전선이 이어져 전기가 흐른다." : L"전선이 끊겨 구리 가닥이 드러나 있다.";
+    case S1_Tomato: return changed ? L"방울토마토가 빨갛게 익었다." : L"화분에 아직 덜 익은 방울토마토가 달려 있다.";
+    case S1_Frame: return changed ? L"유리가 온전하고 붉은 글씨가 보인다." : L"액자의 유리가 깨져 있다.";
+    case S1_DrawerBattery: return changed ? L"배터리가 방전됐다." : L"서랍 잠금장치에 배터리가 연결돼 있다.";
+    case S1_EmployeeCard: return changed ? L"사원증이 한 장으로 이어졌다." : L"사원증이 두 조각으로 부러져 있다.";
+    case S1_DoorIce: return changed ? L"얼음이 녹아 단말기가 드러났다." : L"얼음이 출입문 단말기를 뒤덮고 있다.";
+    case S1_Clock: return L"시간을 받아 두거나, 저장한 시간을 내보낼 수 있다.";
+    default: return L"";
+    }
+}
+
+void describe(Renderer &r, const Room &room, Target id) {
+    const auto &slot = room.layout.item(id);
+    V point = slot.point({0, slot.prop->hitSize.y * .5f + .08f, 0});
+    if (id == S1_DrawerBattery)
+        point = slot.point({.35f, .23f, -.13f});
+    const Camera &cam = r.camera;
+    const V d = point - cam.eye;
+    const float z = scalar(d, cam.forward());
+    if (z <= .035f)
+        return;
+    const float scale = 360.f / (tanf(cam.fov * pi / 360.f) * z);
+    const float x = 640.f + scalar(d, cam.right()) * scale * r.sy / r.sx;
+    const float y = 360.f - scalar(d, cam.up()) * scale;
+    const float width = id == S1_Clock ? 418.f : 366.f;
+    const float height = id == S1_Clock ? 80.f : 59.f;
+    const float left = clamp(x - width * .5f, 16.f, 1264.f - width);
+    const float top = clamp(y - height - 8.f, 16.f, 555.f - height);
+    r.panel(left, top, width, height, 6, ink, .93f);
+    r.text(left + 13, top + 7, 15, slot.prop->name, muted, true);
+    r.text(left + 13, top + 30, 16, description(room, id), paper);
+    if (id == S1_Clock) {
+        const int tenths = (room.age[id] + 3) / 6;
+        const Str balance = num(tenths / 10) + L"." + num(tenths % 10);
+        r.text(left + 13, top + 53, 14, L"저장된 시간   " + balance + L" / " + num(Room::capacity(id) / 60) + L"초",
+               blue, true);
+    }
+}
 }
 void Room::overlay(Renderer &r) const {
     auto center = [&](float y, float size, const Str &text, int color = paper) {
@@ -48,7 +90,10 @@ void Room::overlay(Renderer &r) const {
                    !ready(S1_DrawerBattery) ? amber : paper, true, true);
         }
     }
-    Target target = aim(12.f);
+    float aimDistance;
+    Target target = aim(12.f, &aimDistance);
+    if (target != None && aimDistance <= 3.f)
+        describe(r, *this, target);
     bool marked = target != None && (target == past || target == future);
     r.reticle(marked ? (target == past ? blue : amber) : paper, target != None);
     if (noticeTime > 0)
@@ -71,10 +116,10 @@ void Room::overlay(Renderer &r) const {
         r.text(57, y, 15, label, col, true);
         r.text(112, y, 15, id == None ? L"—" : layout.item(id).prop->name, paper, true);
         if (id != None) {
-            float amount = float(age[id]) / duration;
+            float amount = float(age[id]) / capacity(id);
             r.rect(229, y + 9, 57, 4, muted, .25f);
             r.rect(229, y + 9, 57 * amount, 4, col);
-            r.text(312, y + 1, 13, num(age[id] * 100 / duration) + L"%", col, true, true);
+            r.text(312, y + 1, 13, num(age[id] * 100 / capacity(id)) + L"%", col, true, true);
         }
     };
     slot(580, past, blue, L"과거");

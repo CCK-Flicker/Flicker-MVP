@@ -13,14 +13,16 @@ bool Room::exposed(Target id) const {
     return !canAim || canAim(*this);
 }
 bool Room::valid() const {
-    return past != future && exposed(past) && exposed(future) && age[past] > 0 && age[future] < duration;
+    return past != future && exposed(past) && exposed(future) && age[past] > 0 && age[future] < capacity(future);
 }
 bool Room::ready(Target id) const {
-    return id != None && age[id] == (startsOld(id) ? 0 : duration);
+    return id != None && id != S1_Clock && age[id] == (startsOld(id) ? 0 : duration);
 }
 float Room::progress(Target id) const {
     if (id == None)
         return 0;
+    if (id == S1_Clock)
+        return float(age[id]) / capacity(id);
     return ease(float(startsOld(id) ? duration - age[id] : age[id]) / duration);
 }
 void Room::advanceTime() {
@@ -30,7 +32,7 @@ void Room::advanceTime() {
     noticeTime = 0;
     --age[past];
     ++age[future];
-    if (age[past] == 0 || age[future] == duration) {
+    if (age[past] == 0 || age[future] == capacity(future)) {
         if (past == S1_Wire && ready(past))
             commit(PowerRestored);
         else if (future == S1_DrawerBattery && ready(future))
@@ -67,13 +69,13 @@ Str Room::hint() const {
     // Suggest a feasible move from the actual balances, including recovery
     // if both starting sources were spent before opening the drawer.
     Target a = None, b = None;
-    for (Target id : {S1_Wire, S1_Frame, S1_EmployeeCard, S1_DoorIce, S1_Tomato})
+    for (Target id : {S1_Wire, S1_Frame, S1_EmployeeCard, S1_DoorIce, S1_Tomato, S1_Clock})
         if (exposed(id) && age[id] > 0) {
             a = id;
             break;
         }
-    for (Target id : {S1_Tomato, S1_DrawerBattery, S1_DoorIce})
-        if (id != a && exposed(id) && age[id] < duration) {
+    for (Target id : {S1_Tomato, S1_DrawerBattery, S1_DoorIce, S1_Clock})
+        if (id != a && exposed(id) && age[id] < capacity(id)) {
             b = id;
             break;
         }

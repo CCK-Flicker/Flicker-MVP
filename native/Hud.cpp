@@ -191,10 +191,51 @@ void Renderer::hud(const Game &g) {
             text(50, 67, 16, g.goal(), ivory, true);
         }
         bool bridgeReady = g.tutorial && g.solved();
-        int id = bridgeReady ? -1 : g.target();
+        float aimDistance;
+        int id = g.target(&aimDistance);
         rect(636, 356, 8, 8, 0x051512, .7f);
         rect(638, 358, 4, 4, ivory);
-        if (id >= 0) {
+        if (g.tutorial && id >= 0 && aimDistance <= 3.f) {
+            const Object &object = g.obj[id];
+            V anchor = object.base.c + V{0, object.base.d.y * .5f + .14f, 0};
+            const wchar_t *name = object.name.c_str();
+            const wchar_t *description = nullptr;
+            switch (object.kind) {
+            case Bridge: {
+                const V hit = g.cam.eye + g.cam.forward() * aimDistance;
+                anchor = {hit.x, .25f, hit.z};
+                if (object.ms == 0)
+                    name = L"복구된 다리";
+                description = object.ms == 0 ? L"끊어졌던 부분이 이어졌다."
+                                             : L"가운데가 무너져 건널 수 없다.";
+                break;
+            }
+            case Plant:
+                anchor.y += .6f + 3.2f * object.ratio();
+                name = L"묘목";
+                description = object.ms == object.maxMs ? L"묘목이 자라 가지를 뻗었다."
+                              : object.ms > 0           ? L"묘목이 조금 자랐다."
+                                                        : L"화분에 작은 묘목이 심겨 있다.";
+                break;
+            default:
+                break;
+            }
+
+            const V delta = anchor - camera.eye;
+            const float depth = scalar(delta, camera.forward());
+            if (description && depth > .035f) {
+                float scale = 360.f / (tanf(camera.fov * pi / 360.f) * depth);
+                float x = 640.f + scalar(delta, camera.right()) * scale * sy / sx;
+                float y = 360.f - scalar(delta, camera.up()) * scale;
+                const float width = 284.f;
+                const float height = 59.f;
+                const float left = clamp(x - width * .5f, 16.f, 1264.f - width);
+                const float top = clamp(y - height - 10.f, 12.f, 490.f - height);
+                panel(left, top, width, height, 6, ink, .93f);
+                text(left + 13, top + 7, 15, name, sage, true);
+                text(left + 13, top + 30, 16, description, ivory);
+            }
+        } else if (!g.tutorial && id >= 0) {
             auto &o = g.obj[id];
             Str s = o.name;
             if (o.control())
@@ -202,10 +243,8 @@ void Renderer::hud(const Game &g) {
             else
                 s += L"    " + num(o.ms / 1000) + L" / " + num(o.maxMs / 1000) +
                      (o.hours() ? L"시간" : L"초");
-            // Leave the line of fire from the lower-right muzzle unobstructed.
-            float left = g.tutorial ? 342.f : 662.f;
-            rect(left, 379, 276, 40, ink, .89f);
-            text(left + 14, 387, 16, s, g.enabled(id) || o.control() ? ivory : orange, true);
+            rect(662, 379, 276, 40, ink, .89f);
+            text(676, 387, 16, s, g.enabled(id) || o.control() ? ivory : orange, true);
         }
         if (g.tool && !bridgeReady) {
             rect(32, 507, 355, 161, ink, .9f);

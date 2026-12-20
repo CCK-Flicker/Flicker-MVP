@@ -17,11 +17,12 @@ void freeOrder() {
         for (int i = 0; i < ticks; ++i) {
             m.tick(in);
             int total = 0;
-            for (auto value : m.age) {
-                check(value >= 0 && value <= Room::duration, "timeline overflow");
+            for (int i = 0; i < None; ++i) {
+                const int value = m.age[i];
+                check(value >= 0 && value <= Room::capacity(Target(i)), "timeline overflow");
                 total += value;
             }
-            check(total == 3 * Room::duration, "lost time");
+            check(total == 4 * Room::duration, "lost time");
         }
         in.held['F'] = false;
     };
@@ -60,6 +61,39 @@ void freeOrder() {
     check(m.hasCard && !m.eaten && m.ready(S1_Wire), "pickup lost on later exchange");
     m.interact(S1_DoorIce);
     check(m.state == CardTagged, "hunger blocked free order");
+}
+void clockTransfers() {
+    Room m;
+    m.wakeTicks = Room::rise;
+    Input in;
+    auto send = [&](Target from, Target to) {
+        m.select(from, true);
+        m.select(to, false);
+        check(m.valid(), "clock transfer unexpectedly blocked");
+        in.held['F'] = true;
+        for (int i = 0; i < Room::duration; ++i)
+            m.tick(in);
+        in.held['F'] = false;
+    };
+    const auto initial = m.age;
+    send(S1_Wire, S1_Clock);
+    check(m.ready(S1_Wire) && !m.ready(S1_Tomato) && m.age[S1_Clock] == Room::capacity(S1_Clock),
+          "clock should absorb a full timeline without ripening the tomato");
+    m.select(S1_Frame, true);
+    m.select(S1_Clock, false);
+    check(!m.valid(), "full clock accepted more time");
+    send(S1_Clock, S1_DrawerBattery);
+    check(m.ready(S1_DrawerBattery) && !m.ready(S1_Frame), "clock should drain the battery on its own");
+    send(S1_Clock, S1_DoorIce);
+    check(m.ready(S1_DoorIce) && m.age[S1_Clock] == 0, "clock should melt the ice without the card");
+    m.select(S1_Clock, true);
+    m.select(S1_Tomato, false);
+    check(!m.valid(), "empty clock supplied time");
+    send(S1_DoorIce, S1_Clock);
+    check(!m.ready(S1_DoorIce) && m.age[S1_Clock] == Room::duration, "clock should recover time from the ice");
+    in.pressed['R'] = true;
+    m.tick(in);
+    check(m.age == initial, "clock balance did not reset");
 }
 void timeGunAndIce() {
     Room m;
@@ -141,6 +175,7 @@ void timeGunAndIce() {
 
 void stage1Props() {
     freeOrder();
+    clockTransfers();
     timeGunAndIce();
     Layout plan = firstRoom();
     std::reverse(plan.props.begin(), plan.props.end());
