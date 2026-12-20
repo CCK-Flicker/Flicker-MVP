@@ -43,20 +43,23 @@ struct Room final : Stage {
     Player body;
     Camera view;
     std::vector<Solid> walls;
-    std::array<bool, None> changed{};
+    std::array<int, None> age{};
     Target past = None, future = None;
     BeamShot shot{};
     static constexpr int duration = 120, fadeTicks = 150;
-    int transfer = 0, intro = 0, descent = 0;
+    int intro = 0, descent = 0;
     float time = 0, noticeTime = 0, slide = 0, lift = 0, drawer = 0, window = 0;
     Str notice, pin;
+    Help help;
+    bool flowing = false;
     Page page = Page::Game;
     PlaceOf pack = PlaceOf::Origin, block = PlaceOf::Origin;
     bool rod = false, smallKey = false, unlocked = false, tag = false, access = false;
-    bool open = false, heating = false, key = false, inside = false;
+    bool open = false, heating = false, key = false, liftUnlocked = false;
     Room();
     void enterFrom(const std::string &id) override;
     bool finished() const override { return descent >= 114; }
+    bool capture() const override { return !paused && !help.cursor; }
     int sound() const override;
     void tick(Input &) override;
     void draw(Renderer &, const wchar_t *) const override;
@@ -66,7 +69,11 @@ struct Room final : Stage {
     bool present(Target) const;
     bool canShift(Target) const;
     bool valid() const;
+    bool ready(Target) const;
     float progress(Target) const;
+    void advanceTime();
+    Str hint() const;
+    const wchar_t *description(Target) const;
     Target aim(float distance = 3.65f, float *hit = nullptr) const;
     void fire(bool rewind);
     void clearSelection();

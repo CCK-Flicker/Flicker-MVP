@@ -60,7 +60,7 @@ void balance(Scene &s, const Room &m) {
         l.alpha = .28f;
         l.rod({0, -.36f, 0}, {0, .217f, 0}, .373f, 0x92c2cb);
     });
-    for (int i = 0; i < 5 && !m.changed[Bucket]; ++i) {
+    for (int i = 0; i < 5 && !m.ready(Bucket); ++i) {
         float t = fmodf(m.time * 1.54f + i * .2f, 1);
         s.ball({left.x, (left.y - .4f) * (1 - t * t), left.z - .185f}, {.032f, .058f, .032f}, 0x83daee,
                .42f);
@@ -107,12 +107,13 @@ void thaw(Scene &s, const Room &m, Target id) {
         for (float x : {-.731f, .329f, .742f})
             panel(s, {x, 0, -.144f}, {.061f, .898f, .604f}, trim);
         panel(s, {.538f, 0, -.237f}, {.393f, .853f, .11f}, coal);
-        bool power = m.pack == PlaceOf::Installed && m.changed[Battery];
+        bool power = m.pack == PlaceOf::Installed && m.ready(Battery);
+        const bool warm = m.heating && !m.ready(Heater);
         s.box({.529f, .39f, -.471f}, {.32f, .053f, .022f}, power ? mint : orange, .91f);
         for (int i = 0; i < 7; ++i) {
             float x = -.594f + .133f * i;
-            s.rod({x, -.31f, -.076f}, {x, .38f, -.076f}, .026f, m.heating ? 0xff6d24 : 0x773b2e,
-                  m.heating ? 1.43f : 0);
+            s.rod({x, -.31f, -.076f}, {x, .38f, -.076f}, .026f, warm ? 0xff6d24 : 0x773b2e,
+                  warm ? 1.43f : 0);
             s.rod({x, -.288f, -.435f}, {x, -.288f, -.066f}, .018f, alloy, 0, 11);
         }
         for (int i = -5; i <= 5; ++i)
@@ -124,7 +125,7 @@ void thaw(Scene &s, const Room &m, Target id) {
                 s.box({-.207f, -.197f, -.194f}, {.053f, .188f, .081f}, trim);
                 s.rod({-.207f, -.069f, -.255f}, {-.207f, -.069f, -.115f}, .019f, brass);
             }
-            if (m.heating)
+            if (warm)
                 for (int i = 0; i < 5; ++i)
                     s.ball(
                         {-.39f + .088f * i, -.12f - .23f * fmodf(m.time * 1.46f + i * .24f, 1), -.473f},

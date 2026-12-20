@@ -36,6 +36,9 @@ Box Room::box(Target t) const {
     return {item.pos, item.size};
 }
 void Room::setup() {
+    for (int i = 0; i < None; ++i)
+        if (items[i].shift == Shift::Past)
+            age[i] = duration;
     body.p = {-.38f, 0, -1.94f};
     view.eye = body.p + V{0, 1.62f, 0};
     view.fov = 62;

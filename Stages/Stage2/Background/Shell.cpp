@@ -83,10 +83,28 @@ void gateway(Scene &s, float slide, bool elevator) {
         if (opening >= 1)
             continue;
         s.at({side * (.5f + opening * 1.03f), 1.25f, 0}, [&](Scene &l) {
-            panel(l, {}, {1, 2.5f, .122f}, elevator ? 0x647883 : enamel);
-            panel(l, {0, 0, -.068f}, {.86f, 2.27f, .022f}, elevator ? 0x405561 : 0x214b51);
+            if (elevator) {
+                panel(l, {}, {1, 2.5f, .122f}, 0x647883);
+                panel(l, {0, 0, -.068f}, {.86f, 2.27f, .022f}, 0x405561);
+            } else {
+                // The raised ice basket can be seen from the hall before opening the door.
+                panel(l, {0, -.5f, 0}, {1, 1.5f, .122f}, enamel);
+                panel(l, {0, 1.08f, 0}, {1, .34f, .122f}, enamel);
+                for (float x : {-.445f, .445f}) {
+                    panel(l, {x, .58f, 0}, {.11f, .66f, .122f}, enamel);
+                    panel(l, {x * .91f, .58f, -.07f}, {.047f, .68f, .072f}, trim);
+                }
+                for (float y : {.25f, .91f})
+                    panel(l, {0, y, -.069f}, {.82f, .045f, .075f}, alloy);
+                l.at({0, .58f, -.017f}, [](Scene &pane) {
+                    pane.pass = Shell;
+                    pane.alpha = .13f;
+                    pane.box({}, {.777f, .631f, .025f}, 0x9bbdc5);
+                });
+            }
             for (float u : {-.39f, .39f})
-                l.box({u, 0, -.087f}, {.017f, 2.13f, .015f}, brass, 0, finish::brass);
+                l.box({u, elevator ? 0.f : -.476f, -.087f}, {.017f, elevator ? 2.13f : 1.3f, .015f},
+                      brass, 0, finish::brass);
             for (int i = -2; i <= 2; ++i)
                 l.box({0, -.81f + i * .047f, -.091f}, {.49f, .018f, .021f}, dark);
             if (elevator)
@@ -94,7 +112,7 @@ void gateway(Scene &s, float slide, bool elevator) {
                     l.rod({-side * .5f, .04f + j * .13f, -.105f}, {side * .18f, .36f + j * .13f, -.105f},
                           .024f, brass, .17f, finish::brass);
             else
-                snow(l, {0, .24f, -.103f}, .218f, ivory);
+                snow(l, {0, -.247f, -.103f}, .198f, ivory);
             bolts(l, .34f, .99f, -.089f);
         });
     }

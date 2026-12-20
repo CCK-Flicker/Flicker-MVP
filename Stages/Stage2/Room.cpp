@@ -12,7 +12,7 @@ int Room::sound() const {
         return -1;
     if (descent)
         return 7;
-    if (transfer)
+    if (flowing)
         return 5;
     if (noticeTime > 2.05f)
         return 1;
@@ -71,14 +71,17 @@ void Room::tick(Input &in) {
         *this = Room{};
         return;
     }
+    flowing = false;
     if (finished())
+        return;
+    if (!intro && !descent && page == Page::Game && help.handle(k, paused))
         return;
     if (k.pressed[VK_ESCAPE]) {
         if (paused)
             paused = false;
         else if (page != Page::Game)
             page = Page::Game;
-        else if (!transfer && (past != None || future != None))
+        else if (past != None || future != None)
             clearSelection();
         else
             paused = true;
@@ -118,36 +121,22 @@ void Room::tick(Input &in) {
     };
     if (access)
         moveDoor(slide, 1);
-    if (inside)
+    if (liftUnlocked)
         moveDoor(lift, 2);
 
-    view.turn(k.dx * .002f, k.dy * .002f);
+    view.turn(k.dx * k.lookScale * .002f, k.dy * k.lookScale * .002f);
     V wish = view.right() * float(k.held['D'] - k.held['A']) +
              cross(view.right(), {0, 1, 0}) * float(k.held['W'] - k.held['S']);
     body.advance(wish.unit() * 2.75f, walls);
     view.eye = body.p + V{0, 1.62f, 0};
 
-    if (transfer) {
-        if (++transfer == duration) {
-            // Commit both sides on this tick. No physical interactions during the animation.
-            changed[past] = !changed[past];
-            changed[future] = !changed[future];
-            if (changed[Heater])
-                heating = false;
-            transfer = 0;
-            clearSelection();
-        }
-        return;
-    }
     if (k.left != k.right)
         fire(k.left);
-    if (k.pressed['F']) {
-        if (valid()) {
-            transfer = 1;
-            noticeTime = 0;
-        } else if (past != None || future != None)
-            say(past == None || future == None ? L"서로 다른 두 대상을 선택해야 한다."
-                                               : L"이 방향으로는 더 이동할 수 없다.");
+    if (k.held['F'] && valid()) {
+        advanceTime();
+    } else if (k.pressed['F'] && (past != None || future != None)) {
+        say(past == None || future == None ? L"서로 다른 두 대상을 선택해야 한다."
+                                           : L"이 방향으로는 더 이동할 수 없다.");
     } else if (k.pressed['E']) {
         Target t = aim();
         if (t != None)

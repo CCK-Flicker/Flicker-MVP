@@ -73,7 +73,7 @@ void hall(Scene &s, const Room &m, Target id) {
         panel(s, {}, {.47f, .72f, .19f}, dark);
         panel(s, {0, 0, -.113f}, {.414f, .677f, .045f}, trim);
         bolts(s, .168f, .285f, -.137f);
-        bool green = id == Down || (id == Pad ? m.access : m.inside);
+        bool green = id == Down || (id == Pad ? m.access : m.liftUnlocked);
         s.box({0, .231f, -.14f}, {.28f, .049f, .032f}, green ? mint : orange, 1);
         if (id == Panel) {
             keyModel(s, {0, .111f, -.162f}, .85f, true);

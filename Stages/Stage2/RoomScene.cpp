@@ -38,7 +38,8 @@ void Room::compose(Scene &s) const {
     BeamShot pulse = shot;
     pulse.impact = pulse.impact + renderOffset;
     if (page == Page::Game && !descent)
-        s.timeGun(eye, pulse, past != None, future != None, float(transfer) / duration);
+        s.timeGun(eye, pulse, past != None, future != None,
+                  future != None ? float(age[future]) / duration : 0);
 }
 void Room::draw(Renderer &r, const wchar_t *file) const {
     // Retain the exit camera and the renderer's last complete 3D scene until

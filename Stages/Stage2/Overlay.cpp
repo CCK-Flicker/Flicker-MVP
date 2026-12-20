@@ -1,5 +1,5 @@
 #include "Art.h"
-#include "../../native/Renderer.h"
+#include "../../native/Help.h"
 namespace dot::stage2 {
 namespace {
 constexpr int blue = 0x67baff, amber = 0xffa659, white = 0xf5f4e9, ink = 0x08171d, muted = 0xa2b3b9;
@@ -30,7 +30,9 @@ void Room::overlay(Renderer &r) const {
         center(202, 15, L"시 간 관 리 국     /     0 2", muted);
         center(246, 41, paused ? L"일시 정지" : L"스테이지 2 완료");
         if (paused) {
-            center(333, 16, L"좌클릭   과거       우클릭   미래       F   전송       E   상호작용");
+            if (!intro && !descent && page == Page::Game)
+                help.draw(r, help.open ? hint() : Str{});
+            center(333, 16, L"좌클릭   과거       우클릭   미래       F   꾹 누르기       E   상호작용");
             center(368, 16, L"WASD   이동       Esc   선택 취소 / 계속하기", muted);
         }
         center(432, 16, L"R   다시 시작      F1   시작 화면      M   음향      Q   종료");
@@ -77,6 +79,10 @@ void Room::overlay(Renderer &r) const {
         center(628, 15, L"Esc   닫기", muted);
         return;
     }
+    help.draw(r, help.open ? hint() : Str{});
+    if (help.open)
+        return;
+
     // Room signs are projected onto the lintels. Hide their backs and occluded faces.
     auto label = [&](V p, V normal, const Str &text, float h) {
         V d = p - view.eye;
@@ -94,29 +100,52 @@ void Room::overlay(Renderer &r) const {
     label({0, 2.755f, 2.683f}, {0, 0, -1}, L"▼    하 강 승 강 장", .128f);
     label({-3.782f, 2.755f, 0}, {1, 0, 0}, L"01    세 척 실", .132f);
     label({3.782f, 2.755f, 0}, {-1, 0, 0}, L"02    해 동 실", .132f);
-    Target t = aim(12);
+    float aimDistance;
+    Target t = aim(12, &aimDistance);
+    if (t != None && aimDistance <= 3.f) {
+        const auto hitBox = box(t);
+        const V point = hitBox.c + V{0, hitBox.d.y * .5f + .08f, 0};
+        const V d = point - view.eye;
+        const float z = scalar(d, view.forward());
+        if (z > .035f) {
+            const float scale = 360.f / (tanf(view.fov * pi / 360.f) * z);
+            const float x = 640.f + scalar(d, view.right()) * scale * r.sy / r.sx;
+            const float y = 360.f - scalar(d, view.up()) * scale;
+            const float left = clamp(x - 183.f, 16.f, 898.f);
+            const float top = clamp(y - 67.f, 16.f, 496.f);
+            r.panel(left, top, 366, 59, 6, ink, .93f);
+            r.text(left + 13, top + 7, 15, items[t].name, muted, true);
+            r.text(left + 13, top + 30, 16, description(t), white);
+        }
+    }
     bool marked = t != None && (t == past || t == future);
     r.reticle(marked ? (t == past ? blue : amber) : white, t != None);
     if (noticeTime > 0)
         center(404, 16, notice);
-    else if (!transfer && t != None && aim() == t)
+    else if (!flowing && t != None && aim() == t)
         center(394, 14, Str(L"[ E ]   ") + items[t].name);
     if (past == None && future == None)
         return;
-    r.panel(28, 604, 302, 88, 5, ink, .84f);
-    auto slot = [&](float y, Target id, int col, const wchar_t *name) {
-        r.rect(44, y + 4, 3, 14, col, id == None ? .36f : 1.f);
-        r.text(57, y, 15, name, col, true);
+    r.panel(28, 565, 318, 127, 5, ink, .9f);
+    auto slot = [&](float y, Target id, int color, const wchar_t *name) {
+        r.rect(44, y + 4, 3, 14, color, id == None ? .36f : 1.f);
+        r.text(57, y, 15, name, color, true);
         r.text(112, y, 15, id == None ? L"—" : items[id].name, white, true);
+        if (id != None) {
+            const float amount = float(age[id]) / duration;
+            r.rect(229, y + 9, 57, 4, muted, .25f);
+            r.rect(229, y + 9, 57 * amount, 4, color);
+            r.text(312, y + 1, 13, num(age[id] * 100 / duration) + L"%", color, true, true);
+        }
     };
-    slot(619, past, blue, L"과거");
-    slot(650, future, amber, L"미래");
-    if (transfer) {
-        r.rect(28, 689, 302.f * transfer / duration, 3, white);
-        r.text(289, 637, 14, num(transfer * 100 / duration) + L"%", white, true, true);
-    } else if (past != None && future != None) {
-        r.panel(273, 631, 32, 32, 4, muted, .22f);
-        r.text(289, 636, 16, L"F", white, true, true);
-    }
+    slot(580, past, blue, L"과거");
+    slot(611, future, amber, L"미래");
+    r.rect(44, 645, 286, 1, muted, .28f);
+    if (past != None && future != None)
+        r.text(45, 655, 15,
+               flowing ? L"시간 전송 중    ·    F를 떼면 멈춤" : L"[ F ]   꾹 눌러 시간 전송",
+               flowing ? blue : white, true);
+    else
+        r.text(45, 655, 14, L"좌클릭   과거      우클릭   미래", muted);
 }
 } // namespace dot::stage2

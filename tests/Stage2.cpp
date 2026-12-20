@@ -21,30 +21,47 @@ void verify(Renderer *r) {
         k.pressed[code] = true;
         tick();
     };
+    auto holdTransfer = [&](int frames) {
+        k.pressed['F'] = true;
+        k.held['F'] = true;
+        tick(frames);
+        k.held['F'] = false;
+    };
     auto capture = [&](const wchar_t *file) {
         if (r)
             game.draw(*r, file);
     };
+    // Start at the normal Stage 1 door crossing. The existing stage1_walk
+    // covers the earlier puzzle sequence and the standalone completion.
     auto &first = dynamic_cast<stage1::Room &>(*game.stage);
+    first.wakeTicks = stage1::Room::rise + 240;
+    first.age[stage1::S1_Wire] = 0;
+    first.eaten = true;
     first.commit(stage1::CardTagged);
-    first.view.look(first.layout.exit.c);
-    first.door = stage1::Room::opening;
-    capture(L"stage2-before.png");
-    first.body.p = first.layout.exit.c;
-    first.body.p.y = 0;
-    k.held['W'] = true;
+    const V exit = first.layout.exit.c;
+    first.body.p = exit - V{1.93f, 0, 0};
+    first.view.eye = first.body.p + V{0, 1.62f, 0};
+    first.view.look(exit + V{0, 1.52f, 0});
+    first.door = stage1::Room::opening - 1;
     tick();
+    k.held['W'] = true;
+    for (int i = 0; i < 100 && game.current().id == "stage1"; ++i) {
+        if (r && i % 8 == 0)
+            game.draw(*r);
+        tick();
+    }
     check(game.current().id == "stage2" && !game.finished() && !k.held['W'],
           "walk through stage 1 exit");
     auto &m = dynamic_cast<Room &>(*game.stage);
     check(m.intro == Room::fadeTicks, "entry animation");
-    key('F');
-    tick(20);
+    check(!k.held['F'] && !k.left && !k.right, "old input cleared");
+    capture(L"stage2-before.png");
+    holdTransfer(21);
     capture(L"stage2-bright.png");
     tick(50);
     capture(L"stage2-title.png");
     tick(79);
-    check(!m.intro && !m.transfer, "entry done");
+    check(!m.intro && !m.flowing, "entry done");
     auto face = [&](Target t) {
         m.view.look(m.box(t).c);
         if (m.aim(12) != t)
@@ -75,23 +92,21 @@ void verify(Renderer *r) {
         k.right = !rewind;
         tick();
     };
-    auto exchange = [&](Target a, Target b, bool futureFirst = false) {
-        auto before = m.changed;
+    auto exchange = [&](Target from, Target to, bool futureFirst = false) {
+        auto expected = m.age;
         if (futureFirst) {
-            fire(b, false);
-            fire(a, true);
+            fire(to, false);
+            fire(from, true);
         } else {
-            fire(a, true);
-            fire(b, false);
+            fire(from, true);
+            fire(to, false);
         }
         check(m.valid(), "free pair");
-        key('F');
-        tick(59);
-        check(m.changed == before && m.progress(a) == .5f && m.progress(b) == .5f, "both halfway");
-        tick(60);
-        before[a] = !before[a];
-        before[b] = !before[b];
-        check(!m.transfer && m.changed == before, "only selected props change");
+        const int amount = std::min(expected[from], Room::duration - expected[to]);
+        holdTransfer(amount);
+        expected[from] -= amount;
+        expected[to] += amount;
+        check(m.age == expected && m.past == None && m.future == None, "only selected props change");
     };
     auto code = [&]() {
         use(Pad);
@@ -107,6 +122,8 @@ void verify(Renderer *r) {
     };
     auto toThaw = [&]() {
         move(2.5f, 0);
+        m.view.look({8.12f, 2.17f, 2.33f});
+        capture(L"stage2-window.png");
         code();
         move(6.91f, 0);
     };
@@ -114,15 +131,25 @@ void verify(Renderer *r) {
         move(0, 0);
         use(Panel);
         tick(50);
-        check(m.inside, "unlocked lift");
+        check(m.liftUnlocked, "unlocked lift");
         move(0, 3.84f);
         use(Down);
         tick(120);
         check(game.finished() && !game.capture(), "down");
     };
+    key(VK_TAB);
+    check(!game.capture(), "Help cursor");
+    k.x = 89;
+    k.y = 48;
+    k.left = true;
+    tick();
+    check(m.help.open, "Help click");
+    key(VK_ESCAPE);
+    check(!m.help.open && game.capture(), "Help exit");
+
     fire(Printer, false);
-    key('F');
-    check(!m.transfer, "one target");
+    holdTransfer(5);
+    check(m.age[Printer] == 0, "one target");
     fire(Printer, true);
     check(!m.valid() && m.future == None, "same target");
     key(VK_ESCAPE);
@@ -178,8 +205,7 @@ void verify(Renderer *r) {
     tick(19);
     m.view.look({10.08f, 1.25f, 2});
     capture(L"stage2-heater.png");
-    key('F');
-    tick(120);
+    holdTransfer(Room::duration);
     use(Heater);
     check(m.key, "key");
     descend();
@@ -216,23 +242,40 @@ void verify(Renderer *r) {
     move(10, 0);
     use(Heater);
     use(Heater);
-    check(!m.heating && !m.changed[Battery], "empty pack");
+    check(!m.heating && !m.ready(Battery), "empty pack");
     exchange(Battery, Note, true);
     use(Heater);
     exchange(Mug, Heater);
     use(Heater);
-    check(!m.changed[Printer] && !m.tag && m.key, "skip clues");
+    check(!m.ready(Printer) && !m.tag && m.key, "skip clues");
     descend();
     key('R');
     exchange(Can, Printer, true);
-    check(!m.changed[Stain], "independent hint");
+    check(!m.ready(Stain), "independent hint");
     exchange(Printer, Can);
     fire(Stain, true);
     fire(Printer, false);
-    key('F');
-    tick(20);
+    holdTransfer(41);
+    const auto held = m.age;
+    check(held[Stain] == Room::duration - 41 && held[Printer] == 41, "same amount each way");
+    tick(30);
+    check(m.age == held && !m.flowing, "release pauses both");
+    move(-3.45f, .65f);
+    fire(Glass, false);
+    holdTransfer(37);
+    auto switched = held;
+    switched[Stain] -= 37;
+    switched[Glass] += 37;
+    check(m.age == switched, "new partner preserves previous transfer");
+    key(VK_ESCAPE);
+    check(m.age == switched && !m.valid(), "cancel keeps current state");
+    exchange(Glass, Stain, true);
+    check(m.age == held, "reverse the last transfer");
+    fire(Stain, true);
+    fire(Printer, false);
+    holdTransfer(20);
     key('R');
-    check(!m.transfer && !m.changed[Printer] && !m.changed[Stain], "reset during transfer");
+    check(m.age == Room{}.age && !m.flowing && !m.valid(), "reset during transfer");
 }
 } // namespace dot::stage2
 int main(int argc, char **) {
