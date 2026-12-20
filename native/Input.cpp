@@ -52,6 +52,15 @@ void WindowInput::sampleMouse() {
     // The same motion may arrive on both paths, in either order. Prefer
     // relative packets for this pump only. Absolute devices, remote sessions
     // and drivers that stop sending raw deltas still have the cursor path.
+    // Some drivers update the system pointer while withholding move
+    // messages during typing. Avoid consuming a packet from the next pump.
+    if (locked && !testing && !relativeMotion && !cursorDelta.x && !cursorDelta.y &&
+        (state.held['W'] || state.held['A'] || state.held['S'] || state.held['D'])) {
+        POINT cursor{}, pt = center(window);
+        if (GetCursorPos(&cursor) && (cursor.x != pt.x || cursor.y != pt.y) &&
+            !HIWORD(GetQueueStatus(QS_RAWINPUT | QS_MOUSEMOVE)))
+            cursorDelta = {cursor.x - pt.x, cursor.y - pt.y};
+    }
     if (locked && (cursorDelta.x || cursorDelta.y)) {
         if (!relativeMotion) {
             state.dx += cursorDelta.x;

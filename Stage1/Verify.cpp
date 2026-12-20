@@ -83,6 +83,8 @@ void verify(HWND window, bool shots) {
         in.pressed['E'] = true;
         key('F');
         require(m.progress(a) == .5f && m.progress(b) == .5f && m.valid(), "concurrent animation");
+        if (result == Pair1Completed)
+            shot(L"stage1-transfer.png");
         frame(60);
         require(m.state == result && m.progress(a) == 1 && m.progress(b) == 1 && !m.transfer, "commit");
     };
@@ -111,7 +113,8 @@ void verify(HWND window, bool shots) {
         auto prev = m.view;
         m.tick(mouse.state);
         require(fabsf(m.view.yaw - prev.yaw - .008f) < .0001f &&
-                    fabsf(m.view.pitch - prev.pitch - .004f) < .0001f, "look while walking");
+                    fabsf(m.view.pitch - prev.pitch - .004f) < .0001f,
+                "look while walking");
     };
     V start = m.body.p;
     for (int i = 0; i < 8; i++)

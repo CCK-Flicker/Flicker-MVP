@@ -4,10 +4,6 @@ namespace {
 constexpr int cyan = 0x62f3df, amber = 0xffb164, paper = 0xf5f4e9, ink = 0x08171d, muted = 0xb8ccd0;
 }
 void Room::overlay(Renderer &r) const {
-    auto panel = [&](float x, float y, float w, float h, float radius, int color, float opacity = 1) {
-        r.brush->SetColor(D2D1::ColorF(color, opacity));
-        r.canvas->FillRoundedRectangle({{x, y, x + w, y + h}, radius, radius}, r.brush.Get());
-    };
     auto center = [&](float y, float size, Str text, int color = paper) {
         r.text(640, y + 1, size, text, ink, true, true);
         r.text(640, y, size, text, color, true, true);
@@ -16,7 +12,7 @@ void Room::overlay(Renderer &r) const {
         float w = 42;
         for (auto c : text)
             w += c == ' ' ? 6.f : c < 128 ? 11.f : 17.f;
-        panel(640 - w / 2, y - 6, w, 36, 6, ink, .86f);
+        r.panel(640 - w / 2, y - 6, w, 36, 6, ink, .86f);
         center(y, 17, text, color);
     };
     if (paused || state == Stage1Completed) {
@@ -51,7 +47,7 @@ void Room::overlay(Renderer &r) const {
               state < Pair2Completed ? amber : paper);
     int chapter = state < TomatoConsumed ? 1 : state < DrawerOpened ? 2 : 3;
     const wchar_t *title = chapter == 1 ? L"조명과 음식" : chapter == 2 ? L"잠긴 서랍" : L"퇴실";
-    panel(28, 26, 224, 72, 8, ink, .87f);
+    r.panel(28, 26, 224, 72, 8, ink, .87f);
     r.text(45, 35, 30, L"01", paper, true);
     for (int i = 0; i < 3; ++i)
         r.rect(47 + 13.f * i, 81, 10, 3, i < chapter ? cyan : 0x3d565a);
@@ -59,10 +55,9 @@ void Room::overlay(Renderer &r) const {
     r.text(116, 36, 13, L"첫 번째 방", cyan, true);
     r.text(115, 55, 20, title, paper, true);
     if (time < 12) {
-        float opacity = clamp(12 - time);
-        panel(911, 26, 341, 38, 7, ink, .8f * opacity);
+        r.panel(911, 26, 341, 38, 7, ink, .8f);
         auto key = [&](float x, float w, Str cap, Str action) {
-            panel(x, 34, w, 22, 4, muted, .2f * opacity);
+            r.panel(x, 34, w, 22, 4, muted, .2f);
             r.text(x + w * .5f, 35, 13, cap, paper, true, true);
             r.text(x + w + 9, 35, 14, action, paper);
         };
@@ -74,16 +69,7 @@ void Room::overlay(Renderer &r) const {
     bool pair = active() != None;
     bool hot = pair && (target == active() || target == active() + 1);
     int color = hot ? (target == active() ? cyan : amber) : paper;
-    float radius = hot ? 10.f : 7.f;
-    for (int pass = 0; pass < 2; ++pass) {
-        float pad = pass ? 0.f : 1.f;
-        int tint = pass ? color : ink;
-        for (float side : {-1.f, 1.f}) {
-            r.rect(638 + side * radius - pad, 359 - pad, 4 + pad * 2, 2 + pad * 2, tint);
-            r.rect(639 - pad, 358 + side * radius - pad, 2 + pad * 2, 4 + pad * 2, tint);
-        }
-        r.rect(639 - pad, 359 - pad, 2 + pad * 2, 2 + pad * 2, tint);
-    }
+    r.reticle(color, hot);
     if (noticeTime > 0)
         strip(555, notice);
     else if (time < 5.5f && state == Wake && past == None && future == None)
@@ -94,7 +80,7 @@ void Room::overlay(Renderer &r) const {
     if (target == S1_Frame && state >= Pair2Completed && !transfer)
         strip(394, L"[E] 사진 확대");
     if (pair) {
-        panel(336, 596, 608, 98, 10, ink, .93f);
+        r.panel(336, 596, 608, 98, 10, ink, .93f);
         r.rect(354, 649, 572, 1, muted, .2f);
         for (int i = 0; i < 2; i++) {
             Target slot = i ? future : past;
@@ -103,20 +89,20 @@ void Room::overlay(Renderer &r) const {
             bool picked = slot != None;
             auto id = picked ? slot : Target(active() + i);
             if (picked || target == id)
-                panel(x - 7, 604, 264, 38, 5, col, picked ? .18f : .08f);
+                r.panel(x - 7, 604, 264, 38, 5, col, picked ? .18f : .08f);
             // Indicate the mouse button even before the first selection.
-            panel(x + 4, 611, 16, 24, 7, col);
-            panel(x + 6, 613, 12, 20, 5, ink);
-            panel(x + (i ? 13 : 5), 612, 6, 10, 2, col);
+            r.panel(x + 4, 611, 16, 24, 7, col);
+            r.panel(x + 6, 613, 12, 20, 5, ink);
+            r.panel(x + (i ? 13 : 5), 612, 6, 10, 2, col);
             r.text(x + 31, 612, 15, i ? L"미래" : L"과거", col, true);
             r.rect(x + 76, 615, 1, 16, col, .5f);
             r.text(x + 91, 611, 17, items[id].name, paper, true);
-            panel(x + 235, 616, 14, 14, 7, col, picked ? 1.f : .54f);
-            panel(x + 237, 618, 10, 10, 5, ink);
+            r.panel(x + 235, 616, 14, 14, 7, col, picked ? 1.f : .54f);
+            r.panel(x + 237, 618, 10, 10, 5, ink);
             if (picked)
-                panel(x + 239, 620, 6, 6, 3, col);
+                r.panel(x + 239, 620, 6, 6, 3, col);
         }
-        panel(624, 607, 32, 32, 6, valid() ? paper : muted, valid() ? 1.f : .14f);
+        r.panel(624, 607, 32, 32, 6, valid() ? paper : muted, valid() ? 1.f : .14f);
         r.text(640, 611, 17, L"F", valid() ? ink : muted, true, true);
         if (transfer) {
             float w = 286.f * transfer / duration;
@@ -128,12 +114,15 @@ void Room::overlay(Renderer &r) const {
         else if (past != None && future != None)
             center(659, 16, L"방향이 반대입니다. Esc로 선택을 취소하세요.", amber);
         else if (past != None || future != None)
-            center(659, 16, past == None ? L"과거로 보낼 대상을 좌클릭하세요."
-                                        : L"미래로 보낼 대상을 우클릭하세요.");
+            center(659, 16,
+                   past == None ? L"과거로 보낼 대상을 좌클릭하세요."
+                                : L"미래로 보낼 대상을 우클릭하세요.");
         else
-            center(659, 16, chapter == 1   ? L"전선을 좌클릭하고 토마토를 우클릭하세요."
-                            : chapter == 2 ? L"오른쪽 책상에서 두 대상을 선택하세요."
-                                           : L"서랍과 출구의 도어록을 확인하세요.", muted);
+            center(659, 16,
+                   chapter == 1   ? L"전선을 좌클릭하고 토마토를 우클릭하세요."
+                   : chapter == 2 ? L"오른쪽 책상에서 두 대상을 선택하세요."
+                                  : L"서랍과 출구의 도어록을 확인하세요.",
+                   muted);
         if (hot && !transfer && !valid())
             strip(394,
                   Str(target == active() ? L"좌클릭   과거   /   " : L"우클릭   미래   /   ") +

@@ -25,6 +25,8 @@ struct Label {
 struct Scene {
     std::vector<Instance> data[4][3];
     std::vector<Label> labels;
+    // xyz = world position, w = signed charge (past / future).
+    std::array<F4, 3> cellLights{};
     Pass pass = Opaque;
     int tint = 0;
     float alpha = 1, tag = 0;
@@ -80,6 +82,8 @@ struct Renderer {
     ComPtr<ID3D11ShaderResourceView> artwork[5];
     void screenshot(const wchar_t *path);
     void rect(float x, float y, float width, float height, int rgb, float a = 1);
+    void panel(float x, float y, float width, float height, float radius, int rgb, float a = 1);
+    void reticle(int rgb, bool focused);
     void text(float x, float y, float size, const Str &s, int rgb = 0xf5f3df, bool bold = false,
               bool centered = false);
     void hud(const Game &g);

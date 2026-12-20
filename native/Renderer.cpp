@@ -20,6 +20,7 @@ struct Vertex {
 struct Params {
     XMFLOAT4X4 vp, sun;
     F4 eye, mode, clock;
+    std::array<F4, 3> cellLights;
 };
 static XMVECTOR vec(V v) {
     return XMVectorSet(v.x, v.y, v.z, 0);
@@ -280,6 +281,7 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     p.mode = {0, 0, palette, 1.f / w};
     V dir = view.forward();
     p.clock = {seconds, dir.x, dir.y, dir.z};
+    p.cellLights = scene.cellLights;
     auto batch = [&](int index, XMMATRIX matrix) {
         p.mode.y = float(index);
         XMStoreFloat4x4(&p.vp, matrix);
