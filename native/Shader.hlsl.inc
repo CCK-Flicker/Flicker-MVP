@@ -7,6 +7,7 @@ cbuffer Params:register(b0){
  float4 clock;
  float4 cellLights[3];
  float4 workLight;
+ float4 deskLight;
 }
 Texture2D<float> depthMap:register(t0);
 SamplerComparisonState cmp:register(s0);
@@ -244,8 +245,8 @@ float4 PS(Out b):SV_TARGET{
   fill+=warm*pool*(.61+2.26*diffuse)*(.74+.26*shade)*(1-.49*mains);
   fill+=float3(.48,.81,.77)*mains*smoothstep(3.65,5.3,p.x);
   fill+=mains*float3(.96,.95,.91)*(.203+.085*bank+.48*ndl*shade+.074*n.y);
-  float3 lampRay=cellLights[0].xyz-p;
-  float deskPool=mains*cellLights[0].w*(.15+.85*smoothstep(-.06,.22,lampRay.y))
+  float3 lampRay=deskLight.xyz-p;
+  float deskPool=mains*(.15+.85*smoothstep(-.06,.22,lampRay.y))
                  /(1+4.5*dot(lampRay,lampRay));
   fill+=warm*deskPool*(.41+1.12*saturate(dot(n,normalize(lampRay))));
   float3 lit=base*rough*fill;
@@ -268,7 +269,13 @@ float4 PS(Out b):SV_TARGET{
    float stripLight=exp(-2.7*abs(abs(spot.x)-1.85))*(1-smoothstep(2,3.5,abs(spot.y)));
    lit+=cool*(.035+rim*.12+stripLight*.34*mains)*(.35+stain);
   }
-  c=lerp(lit,base*1.74,b.extra.x);
+  // When the mains are off even emissive strips, frost, and floor reflections
+  // are dark. Only the recessed bulb reaches the cut leads below it.
+  float3 local=(p-workLight.xyz+float3(0,.43,-.20))*float3(1.15,1.04,1.45);
+  float cone=(1-smoothstep(.38,.96,length(local)))*smoothstep(-.6,-.43,local.y);
+  float3 emergency=base*rough*float3(1,.87,.71)*(.29+.26*diffuse)+warm*shine*.12;
+  emergency=lerp(emergency,base*.83,b.extra.x)*cone;
+  c=lerp(emergency,lerp(lit,base*1.74,b.extra.x),mains);
  }
  else if(mode.z>=3 && !tool){
   float tm=clock.x;
@@ -365,6 +372,25 @@ float4 PS(Out b):SV_TARGET{
   if(theatre)c+=.096*exp(-.37*abs(p.x-4))*saturate(p.y*.52);
   if(mode.z==7)c*=float3(1.6,.19,.16);
  }
+ // The office campaign uses palette -1 for the bridge and 8..9 for the dark room.
+ if((lab || mode.z==-1) && !tool){
+  // Two persistent hit lights and one short-lived impact, including missed shots.
+  [unroll]for(int j=0;j<3;j++){
+   float4 hit=cellLights[j];
+   float3 delta=p-hit.xyz;
+   float3 hue=hit.w<0?float3(.055,.39,1):float3(1,.255,.026);
+   float spill=saturate(1-dot(delta,delta)*(j==2?2.5:1.18));
+   c+=hue*abs(hit.w)*spill*spill*(base+.17)*(j==2?1.45:.68);
+  }
+  if(b.extra.z>0){
+   float3 selected=b.extra.z<1.5?float3(.055,.39,1):float3(1,.255,.026);
+   c+=selected*(.22+1.28*rim+.12*sin(clock.x*4));
+  }
+ }
+ if(lab && tool){
+  float mains=saturate(mode.z-8);
+  c*=lerp(.24,1,max(mains,saturate(b.extra.x)));
+ }
  return float4(c,tool?dist*.34:1/b.p.w+b.extra.z*128);
 }
 )"
@@ -436,7 +462,7 @@ float4 finish(Pixel i):SV_TARGET{
  inner+=abs(tag-group(tap(uv+pix*round(off*1.85)).a));
  outer+=abs(tag-group(tap(uv+pix*round(off*3.2)).a));
  }
- float3 tint=tag<1.5?float3(.17,1,.89):float3(1,.61,.19);
+ float3 tint=tag<1.5?((mode.z>=8||mode.z==-1)?float3(.12,.55,1):float3(.17,1,.89)):float3(1,.61,.19);
  float pulse=.5+.5*sin(clock.x*3);
  float strength=mode.z>=8?.51:1;
  c=lerp(c,tint,strength*(.015+.15*saturate(outer*.34)+(.6+.1*pulse)*saturate(inner*.55)));

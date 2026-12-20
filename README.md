@@ -1,13 +1,13 @@
 # 시간 관리국 · Department of Time
 
-**STAGE 1 + STAGE 2**　|　Windows 10·11 x64　|　C++20 · DirectX 11
+**튜토리얼 + STAGE 1**　|　Windows 10·11 x64　|　C++20 · DirectX 11
 
 [Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 사무실 메뉴에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
 
-1. **Stage 1 · 나무와 다리**　정면의 부서진 다리를 좌클릭하고 오른쪽 묘목을 우클릭하세요. F로 5초를 옮기면 나무가 자라고 다리가 복구됩니다. 다리를 건너 출구를 통과하세요.
-2. **Stage 2 · 토마토와 사원증**　전선과 토마토를 연결해 조명을 켜고 토마토를 먹으세요. 책상에서 사원증을 찾아 문을 통과하면 이번 버전이 끝납니다.
+1. **튜토리얼 · 나무와 다리**　시간총을 들고 건너편 출구로 향합니다.
+2. **Stage 1 · 토마토와 사원증**　정전된 방에서 주변을 조사해 출구를 찾습니다.
 
-WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클릭은 미래입니다. F로 전송하고 Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
+WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택한 물체는 시선을 돌려도 해당 색으로 빛납니다. F로 전송하고 E로 조사합니다. Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
 
 [실행 안내](RUN.md) · [선택 구간인 아틀라스 프롤로그](Prologue/README.md)
 
@@ -15,7 +15,7 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 
 새로 만들거나 수정하는 모든 그래픽은 [그래픽 품질 기준과 대표 화면](docs/graphics-quality.md)을 기준으로 검수합니다.
 
-메뉴와 Stage 1은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 2의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
+메뉴와 튜토리얼은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 1의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
 
 현재 게임의 실행 대상은 **AtlasPrologue**입니다. [구간 연결](Campaign/Route.cpp)에서 플레이 순서를 정하고, 각 구간에서 좌표·소품·배경을 조합합니다. 새 구간은 [검문소 예제](Stages/Checkpoint)에서 시작할 수 있습니다.
 
@@ -23,7 +23,7 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 
 앞으로 모든 기능 추가와 수정은 아래 순서로 진행합니다. 작업을 시작할 때 담당 파일을 정하고, 병합할 때 같은 기준으로 확인합니다.
 
-1. **작업 범위를 공유합니다.** 최신 `main`에서 작업별 브랜치를 만들고, 대상 구간 ID와 맡을 모듈을 팀에 알립니다. 예를 들어 `stage2 / Stage1/Props/Tomato.cpp`처럼 적습니다.
+1. **작업 범위를 공유합니다.** 최신 `main`에서 작업별 브랜치를 만들고, 대상 구간 ID와 맡을 모듈을 팀에 알립니다. 예를 들어 `stage1 / Stage1/Props/Tomato.cpp`처럼 적습니다.
 2. **역할별로 파일을 나눕니다.** 아래 표에서 담당 파일을 찾습니다. 새 소품은 소품별 파일에, 새 방은 방별 폴더에 만듭니다. 배치 좌표는 `Layout`, 퍼즐 짝은 `Puzzle.cpp`, 다음 구간은 `Route.cpp`에서 관리합니다.
 3. **공용 파일은 변경을 조율합니다.** 여러 명이 같은 ID 목록이나 연결 파일을 바꿔야 한다면 먼저 ID와 연결 순서를 정하고 한 명이 취합합니다. 배포용 `Windows/` 실행 파일도 통합 담당자가 최종 빌드로 한 번만 갱신합니다.
 4. **본인 구간을 검증합니다.** 아래 빌드 명령으로 다시 빌드하고 `--start=구간ID`로 진입합니다. 관련 테스트를 실행하고, 시각 변경은 전후 화면을 남깁니다. 새 방은 앞 구간에서 들어와 다음 구간으로 나가는 것까지 확인합니다.
@@ -39,13 +39,14 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 | 배경 디자인 | [Stage1/Background](Stage1/Background) · [Art.h](Stage1/Art.h) | 방, 작업대, 책상, 출입문 장식과 공통 색상 |
 | 공간 배치 | [Stage1/Layout.cpp](Stage1/Layout.cpp) | 시작점, 소품 중심, 가구 기준점, 벽과 출구 판정 |
 | 퍼즐과 조작 | [Puzzle.cpp](Stage1/Puzzle.cpp) · [Room.cpp](Stage1/Room.cpp) | 과거·미래의 짝, 완료 조건, 이동과 입력 처리 |
+| 두 방의 시간총 | [TimeGun.cpp](native/Art/TimeGun.cpp) · [Game.cpp](native/Game.cpp) · [Room.cpp](Stage1/Room.cpp) | 1인칭 시간총, 빔 궤적, 명중과 선택 |
 | 안내와 화면 조합 | [Overlay.cpp](Stage1/Overlay.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) | 안내 문구, 카메라, 배경과 소품을 그리는 순서 |
 | 프롤로그 공간 | [Layout](Prologue/Layout) · [Background](Prologue/Background) | 구역별 이동 경로·충돌·진입 조건과 건축·장식. 예를 들어 집하장은 각 폴더의 `Yard.cpp`에서 작업 |
 | 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차 장면, 지도와 자막 |
 | 새 구간과 연결 | [Stages](Stages) · [Route.cpp](Campaign/Route.cpp) | 구간 자체의 동작과 구간 간 이동 순서 |
 | 공통 기술 | [Input.cpp](native/Input.cpp) · [Physics.cpp](native/Physics.cpp) · [Scene.h](native/Scene.h) · [Renderer.cpp](native/Renderer.cpp) | 마우스·키보드, 충돌 계산, 그리기 명령, DirectX 출력 |
 
-**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 그 위의 전선과 토마토, 충돌 상자, 작업등이 함께 움직입니다.
+**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 전선과 충돌 상자, 작업등이 함께 움직입니다. 화분은 바닥에 따로 배치합니다. 책상과 벽면 소품은 `turns`로 90도씩 돌립니다.
 
 **클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 시간 전송 대상이면 [Puzzle.cpp](Stage1/Puzzle.cpp)의 `exchanges`에 짝과 전후 상태를 지정합니다. 배치 배열 순서를 바꿔도 퍼즐 짝은 유지됩니다.
 
@@ -53,10 +54,10 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 
 ```mermaid
 flowchart TD
-    menu["menu · 사무실"] --> stage1["stage1 · 나무와 다리"] --> stage2["stage2 · 토마토와 사원증"]
+    menu["menu · 사무실"] --> tutorial["tutorial · 나무와 다리"] --> stage1["stage1 · 토마토와 사원증"]
     service["service · 숙소와 정비동"] --> rail["rail · 열차"] --> works["works · 정제동"]
     works --> parallel["parallel · 평행 열차"] --> yard["yard · 집하장"] --> ward["ward · 거주동과 정합실"]
-    ward --> chamber["chamber · 의자"] --> title["title · 타이틀"] --> stage1
+    ward --> chamber["chamber · 의자"] --> title["title · 타이틀"] --> tutorial
 ```
 
 1. [Main.cpp](Prologue/Main.cpp)가 창과 입력, 오디오를 관리하고 초당 60회 [Campaign](Campaign/Campaign.cpp)에 입력을 넘깁니다.
@@ -95,15 +96,17 @@ ctest --test-dir build -C Release --output-on-failure
 # 집하장부터 플레이
 .\build\Release\AtlasPrologue.exe --start=yard
 
-# 첫 번째 방의 시작 화면을 현재 폴더에 node-stage1.png로 저장
-.\build\Release\AtlasPrologue.exe --verify --start=stage1
+# 튜토리얼 시작 화면을 현재 폴더에 node-tutorial.png로 저장
+.\build\Release\AtlasPrologue.exe --verify --start=tutorial
+# 토마토와 사원증 방에서 바로 플레이
+.\build\Release\AtlasPrologue.exe --start=stage1
 ```
 
 | 빠르게 확인할 부분 | 빌드 대상 | CTest 이름 |
 | --- | --- | --- |
-| Stage 2 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
+| Stage 1 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
 | 프롤로그 구역 | `PrologueProps` · `PrologueBackground` · `PrologueLayout` | `prologue_layout` · `prologue_walk` |
-| 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` |
+| 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` · `stage1_preview` |
 
 ```powershell
 # 담당 소품만 컴파일

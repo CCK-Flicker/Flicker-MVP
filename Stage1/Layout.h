@@ -23,16 +23,24 @@ extern const Prop wire, tomato, frame, battery, card, lock;
 struct Placement {
     const Prop *prop;
     V center;
-    Box hit() const { return {center, prop->hitSize}; }
+    int turns = 0;
+    V point(V local) const { return center + turnY(local, turns); }
+    Box hit() const {
+        V size = prop->hitSize;
+        if (turns & 1)
+            std::swap(size.x, size.z);
+        return {center, size};
+    }
 };
 struct Layout {
     V spawn, lookAt, bench, desk;
+    int deskTurns = 2;
     std::array<Placement, None> props;
     std::vector<Solid> walls;
     Box exit;
     const Placement &item(Target id) const;
     void validate() const;
 };
-constexpr int exitBarrier = 1;
+constexpr int exitBarrier = 1, drawerClearance = 2;
 Layout firstRoom();
 } // namespace dot::stage1

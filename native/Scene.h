@@ -46,23 +46,27 @@ struct Scene {
     std::vector<Label> labels;
     // xyz = world position, w = signed charge (past / future).
     std::array<F4, 3> cellLights{};
-    V workLight{};
+    V workLight{}, deskLight{};
     Pass pass = Opaque;
     int tint = 0;
     float alpha = 1, tag = 0;
     V origin{};
+    int turns = 0;
     void clear();
 
     // Models issue local-space commands. No transform, highlight or alpha
     // from one prop may affect the next prop.
-    template <typename Draw> void at(V position, Draw draw) {
+    template <typename Draw> void at(V position, Draw draw, int quarters = 0) {
         const V previous = origin;
         const Pass oldPass = pass;
         const float oldAlpha = alpha, oldTag = tag;
         const int oldTint = tint;
-        origin = origin + position;
+        const int previousTurns = turns;
+        origin = origin + turnY(position, turns);
+        turns = (turns + quarters) & 3;
         draw(*this);
         origin = previous;
+        turns = previousTurns;
         pass = oldPass;
         alpha = oldAlpha;
         tag = oldTag;
@@ -77,6 +81,7 @@ struct Scene {
     void office(const Game &g);
     void lab(const Game &g);
     void actor(const Game &g, int id, int time);
+    void timeGun(const Camera &view, const BeamShot &shot, bool past, bool future, float progress);
     void instrument(const Game &g, V c, float scale);
     void build(const Game &g);
 };

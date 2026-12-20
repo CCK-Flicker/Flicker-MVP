@@ -7,7 +7,6 @@ void draw(Scene &s, const Room &m) {
     s.box({-.57f, .189f + .048f * t, -.043f}, {.102f, .09f, .05f}, alloy, 0, 11);
     s.box({-.57f, .204f + .048f * t, -.071f}, {.064f, .016f, .01f}, t < 1 ? orange : trim,
           .7f * (1 - t));
-    s.tag = m.state == TomatoConsumed ? 2.f : 0;
     V panel{.35f, .015f, -.09f - slide};
     s.box(panel, {.438f, .29f, .059f}, trim, 0, 11);
     s.box(panel - V{0, 0, .032f}, {.379f, .244f, .023f}, coal);

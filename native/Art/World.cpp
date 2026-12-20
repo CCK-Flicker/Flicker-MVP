@@ -54,14 +54,15 @@ void Scene::build(const Game &g) {
     if (g.mode != Mode::Play)
         return;
     auto &tx = g.tx;
-    int dt = g.available();
+    const int pastColor = g.tutorial ? 0x258cff : cyan;
+    int dt = g.tutorial ? 0 : g.available();
     V ends[2]{};
     for (int j = 0; j < 2; j++) {
         int i = j ? tx.future : tx.past;
         if (i < 0)
             continue;
         const auto &o = g.obj[i];
-        int col = j ? amber : cyan;
+        int col = j ? amber : pastColor;
         Box b = o.shape(g.stage);
         if (o.kind == Bridge)
             b = o.base;
@@ -70,6 +71,10 @@ void Scene::build(const Game &g) {
         if (o.kind == Piston && i == 1 && g.player.p.z < 4)
             b = {{2.48f, 1, 3.55f}, {1, 2, .6f}};
         ends[j] = b.c + V{0, b.d.y * .54f, 0};
+        if (g.tutorial) {
+            V p = ends[j];
+            cellLights[j] = {p.x, p.y, p.z, j ? 1.f : -1.f};
+        }
         pass = Shell;
         if (dt) {
             pass = Ghost;
@@ -87,13 +92,16 @@ void Scene::build(const Game &g) {
             float f = i / 54.f;
             V p = mix(ends[0], ends[1], f) + V{0, .77f * sinf(f * pi), 0};
             float u = fmodf(1 + f - fmodf(g.t * (tx.active() ? 1.65f : .53f), 1.f), 1.f);
-            rod(last, p, tx.active() ? .036f : .017f, u < .11f ? white : f < .5f ? cyan : amber, 1);
+            rod(last, p, tx.active() ? .036f : .017f, u < .11f ? white : f < .5f ? pastColor : amber, 1);
             if (i % 4 == 0)
                 ball(p, {.075f, .075f, .075f}, white, 1);
             last = p;
         }
     }
-    if (g.tool) {
+    if (g.tool && g.tutorial) {
+        timeGun(g.cam, g.shot, tx.past >= 0, tx.future >= 0,
+                tx.active() ? float(tx.ticks) / tx.duration : 0.f);
+    } else if (g.tool) {
         pass = Device;
         V c{.285f, -.187f + .004f * sinf(g.t * (g.player.v.length() > 1 ? 11.f : 2.f)),
             .522f - (tx.active() ? .019f : 0)};

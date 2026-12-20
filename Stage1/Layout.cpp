@@ -5,16 +5,18 @@ namespace dot::stage1 {
 Layout firstRoom() {
     Layout l{};
     l.spawn = {-1.65f, 0, 0};
-    l.lookAt = {-1.65f, 1.41f, 2.4f};
-    // Furniture anchors carry decorations, mounted props and collision boxes together.
-    l.bench = {-2, 0, 2};
-    l.desk = {2, 0, 2};
-    l.props = {{{&props::wire, l.bench + V{-.35f, 1.46f, .48f}},
-                {&props::tomato, l.bench + V{1.05f, 1.32f, .34f}},
-                {&props::battery, l.desk + V{.08f, .81f, .04f}},
-                {&props::frame, l.desk + V{-1.1f, 1.47f, .36f}},
-                {&props::card, l.desk + V{.08f, .93f, -.36f}},
+    l.bench = {-1.65f, 0, 2};
+    l.desk = {.85f, 0, -2};
+    auto onDesk = [&](const Prop &prop, V offset) {
+        return Placement{&prop, l.desk + turnY(offset, l.deskTurns), l.deskTurns};
+    };
+    l.props = {{{&props::wire, l.bench + V{0, 1.46f, .48f}},
+                {&props::tomato, {-3.43f, .585f, 2.32f}},
+                onDesk(props::battery, {.08f, .81f, .04f}),
+                {&props::frame, {-3.77f, 1.52f, -.97f}, 1},
+                onDesk(props::card, {.08f, .972f, -.36f}),
                 {&props::lock, {3.81f, 1.39f, 1.49f}}}};
+    l.lookAt = l.item(S1_Wire).point({0, -.11f, -.14f});
     l.walls = {{{{1, -.1f, 0}, {11, .2f, 6.4f}}},
                {{{0, 1.6f, 3.1f}, {8, 3.2f, .2f}}},
                {{{0, 1.6f, -3.1f}, {8, 3.2f, .2f}}},
@@ -22,10 +24,11 @@ Layout firstRoom() {
                {{{5.3f, 1.6f, 2}, {2.6f, 3.2f, 2}}},
                {{{5.3f, 1.6f, -2}, {2.6f, 3.2f, 2}}},
                {{{4.1f, 1.35f, 0}, {.28f, 2.7f, 2}}, exitBarrier},
-               {{l.bench + V{.13f, .36f, .47f}, {3.27f, .72f, 1.06f}}},
-               {{l.desk + V{-.46f, .56f, .5f}, {2.62f, 1.12f, 1}}},
-               // Reserve clearance even when opening the drawer at point-blank range.
-               {{l.desk + V{.08f, .5f, -.35f}, {1.32f, 1, .7f}}}};
+               {{l.bench + V{0, .36f, .47f}, {1.72f, .72f, 1.06f}}},
+               {{l.item(S1_Tomato).point({0, -.43f, .03f}), {.53f, .31f, .53f}}},
+               {{l.desk + turnY({-.46f, .56f, .5f}, l.deskTurns), {2.62f, 1.12f, 1}}},
+               // Keep a clear path for the opening drawer.
+               {{l.item(S1_EmployeeCard).point({0, -.472f, .01f}), {1.32f, 1, .7f}}, drawerClearance}};
     l.exit = {{5.48f, 0, 0}, {2, 2, 2}};
     return l;
 }

@@ -9,14 +9,22 @@ void Scene::clear() {
     alpha = 1;
     tint = 0;
     origin = {};
+    turns = 0;
     tag = 0;
     cellLights = {};
     workLight = {};
+    deskLight = {};
 }
 static F4 f4(V p, float w = 0) {
     return {p.x, p.y, p.z, w};
 }
 void Scene::add(Mesh shape, V center, V x, V y, V z, int col, float light, float style) {
+    if (turns) {
+        center = turnY(center, turns);
+        x = turnY(x, turns);
+        y = turnY(y, turns);
+        z = turnY(z, turns);
+    }
     if (tint)
         col = tint;
     F4 color = {((col >> 16) & 255) / 255.f, ((col >> 8) & 255) / 255.f, (col & 255) / 255.f, alpha};
@@ -45,6 +53,6 @@ void Scene::rod(V a, V b, float radius, int col, float glow, float style) {
 }
 void Scene::label(V p, Str s, int col, float size) {
     if (pass == Opaque)
-        labels.push_back({origin + p, std::move(s), col, size});
+        labels.push_back({origin + turnY(p, turns), std::move(s), col, size});
 }
 } // namespace dot

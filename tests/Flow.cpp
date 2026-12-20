@@ -15,7 +15,7 @@ void campaignFlow() {
     command.x = 150;
     command.y = 330;
     full.tick(command);
-    check(full.current().id == "stage1" && full.capture(), "start click");
+    check(full.current().id == "tutorial" && full.capture(), "start click");
     full.loseFocus();
     check(full.paused() && !full.capture(), "bridge focus pause");
     command.pressed[VK_ESCAPE] = true;
@@ -23,7 +23,7 @@ void campaignFlow() {
     check(full.capture(), "bridge resume");
     command.pressed[VK_F10] = true;
     full.tick(command);
-    check(full.current().id == "stage2", "stage 2 shortcut");
+    check(full.current().id == "stage1", "stage 1 shortcut");
     command.pressed[VK_F1] = true;
     full.tick(command);
     check(full.current().id == "menu" && !full.capture(), "back to menu");
@@ -34,7 +34,7 @@ void campaignFlow() {
     full.load("title");
     command.pressed[VK_RETURN] = true;
     full.tick(command);
-    check(full.current().id == "stage1", "optional prologue -> bridge");
+    check(full.current().id == "tutorial", "optional prologue -> bridge");
     for (const auto &node : shipped.nodes) {
         full.load(node.id);
         check(full.current().id == node.id && !full.paused(), "direct start");

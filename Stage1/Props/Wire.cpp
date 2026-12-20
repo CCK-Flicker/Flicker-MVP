@@ -46,7 +46,7 @@ void powerBox(Scene &s, const Room &m, float t) {
         if (side > 0)
             s.box(plate - V{0, 0, .012f}, {.012f, .066f, .007f}, ivory);
     }
-    meter(s, t, m.since);
+    meter(s, t, m.state == Pair1Completed ? m.since : 0.f);
     for (float side : {-1.f, 1.f}) {
         float x = side * .525f;
         for (float y : {-.375f, .374f})
@@ -67,46 +67,58 @@ void powerBox(Scene &s, const Room &m, float t) {
 }
 void draw(Scene &s, const Room &m) {
     float t = m.progress(S1_Wire);
+    const float selected = s.tag;
+    s.tag = 0;
     powerBox(s, m, t);
-    // A single broken cable bows down on either side of the gap.
-    for (float sign : {-1.f, 1.f}) {
-        float x = sign * .53f;
-        s.box({x, .08f, -.05f}, {.129f, .309f, .139f}, 0x727976, 0, 11);
-        for (float dy : {-.117f, .117f})
-            bolt(s, {x, .08f + dy, -.119f});
-        s.rod({x, .08f, -.106f}, {x - sign * .144f, .08f, -.106f}, .069f, 0x171f21, 0, finish::rubber);
-        for (int i = 0; i < 5; i++) {
-            V p{x - sign * (.053f + i * .022f), .08f, -.106f};
-            s.rod(p, p - V{sign * .013f, 0, 0}, .084f - .006f * i, i == 0 ? brass : 0x2e3534, 0,
-                  i == 0 ? finish::brass : finish::rubber);
+    s.tag = selected;
+    constexpr int jackets[] = {0x2082fa, 0xf13627, 0xf2efe0};
+    float broken = 1 - t;
+    for (float side : {-1.f, 1.f}) {
+        // Rubber strain relief, brass compression nut and three exposed cores.
+        V plug{side * .527f, .057f, -.12f}, axis{-side, 0, 0};
+        s.box({plug.x, .057f, -.05f}, {.148f, .308f, .19f}, alloy, 0, 11);
+        for (float y : {-.116f, .116f})
+            bolt(s, {plug.x, plug.y + y, -.145f});
+        s.rod(plug, plug + axis * .152f, .096f, coal, 0, finish::rubber);
+        for (int i = 0; i < 4; ++i) {
+            V p = plug + axis * (.037f + i * .029f);
+            s.rod(p, p + axis * .018f, .114f - i * .004f, i ? trim : brass, 0,
+                  i ? finish::rubber : finish::brass);
         }
-        s.tag = m.state == Wake ? 1.f : 0;
-        V prev{x - sign * .143f, .08f, -.106f};
-        for (int i = 1; i <= 20; i++) {
-            float u = i / 20.f;
-            V p = {sign * (.387f - .388f * u + .112f * (1 - t) * u * u),
-                   .08f - .114f * sinf(u * pi / 2) * t - (.35f - sign * .072f) * (1 - t) * u * u,
-                   -.106f - .046f * sinf(u * pi * .5f)};
-            s.rod(prev, p, .032f, 0xc58a2d, 0, finish::rubber);
-            s.model(Sphere, p, {.064f, .064f, .064f}, 0xc58a2d, finish::rubber);
-            if (i == 5 || i == 7 || i == 19)
-                s.rod(prev, p, .034f, i == 19 ? 0x673c20 : 0x303433, 0, finish::rubber);
-            prev = p;
-        }
-        if (t < 1) {
-            for (int j = 0; j < 7; ++j) {
-                float a = j * 2 * pi / 7;
-                V bend = prev + V{-.044f * sign + .022f * cosf(a), -.068f, .025f * sinf(a)} * (1 - t);
-                V tip = bend +
-                        V{-.035f * sign + .039f * cosf(a), -.052f + .024f * sinf(a), .013f * sinf(a)} *
-                            (1 - t);
-                s.rod(prev, bend, .009f, 0xca682e, .16f);
-                s.rod(bend, tip, .006f, j % 2 ? 0xffac55 : 0xd97231, .31f);
+        for (int k = 0; k < 3; ++k) {
+            // The two helices share phase at the repaired seam. Loose ends splay apart.
+            auto path = [&](float u) {
+                float x = side * (.39f * (1 - u) + (.107f + .019f * k) * broken * u * u);
+                float phase = k * (2 * pi / 3) + 24.f * x;
+                float split = ease((u - .43f) * 1.76f) * broken;
+                float bend = (1 - x * x / (.39f * .39f));
+                float y = .057f - .103f * bend - (.096f + .025f * side) * split;
+                float z = -.12f - .061f * bend;
+                return V{x, y + .034f * (1 - split) * cosf(phase) + .098f * (k - 1) * split,
+                         z + .034f * sinf(phase) - .019f * k * split};
+            };
+            V p = path(0);
+            for (int j = 1; j <= 24; ++j) {
+                V q = path(float(j) / 24);
+                s.rod(p, q, .025f, jackets[k], 0, finish::rubber);
+                s.model(Sphere, q, {.05f, .05f, .05f}, jackets[k], finish::rubber);
+                p = q;
+            }
+            if (broken < .003f)
+                continue;
+            V tip = p + V{-side * (.052f + .009f * k), -.029f, -.009f} * broken;
+            s.rod(p, tip, .013f * broken, 0xcb682e, .09f);
+            for (int j = -3; j <= 3; ++j) {
+                float a = j * 2.4f + k;
+                V edge{0, .011f * cosf(a), .011f * sinf(a)};
+                V end = tip + (V{-side * (.021f + .009f * sinf(a)), -.024f, -.011f} + edge * 2.7f) * broken;
+                V strand = tip + edge * broken;
+                s.rod(p + edge * broken, strand, .0038f * broken, 0xffae65, .17f);
+                s.rod(strand, end, .0035f * broken, j % 2 ? 0xe58443 : 0xffbe77, .16f);
             }
         }
-        s.tag = 0;
     }
 }
 } // namespace
-const Prop props::wire{S1_Wire, L"전선", {1.24f, .96f, .36f}, draw};
+const Prop props::wire{S1_Wire, L"전선", {1.24f, .96f, .52f}, draw};
 } // namespace dot::stage1

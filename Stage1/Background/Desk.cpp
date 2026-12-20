@@ -44,9 +44,7 @@ static void readingLamp(Scene &s, float light) {
     s.rod(head - V{0, .184f, 0}, head - V{0, .192f, 0}, .188f, brass, 0, finish::brass);
     V bulb = head - V{0, .188f, 0};
     s.ball(bulb, {.308f, .066f, .308f}, 0xffd592, light);
-    // In the lab the first auxiliary light follows the desk instead of a transfer cell.
-    bulb = bulb + s.origin;
-    s.cellLights[0] = {bulb.x, bulb.y, bulb.z, 1};
+    s.deskLight = s.origin + turnY(bulb, s.turns);
 }
 static void archives(Scene &s) {
     s.box({-1.108f, .108f, .539f}, {.948f, .08f, .74f}, trim);
@@ -61,7 +59,7 @@ static void archives(Scene &s) {
     }
 }
 static void stationery(Scene &s) {
-    // Papers, cloth-bound ledgers and pencil cup, clear of the photo and latch.
+    // Papers, cloth-bound ledgers and pencil cup, clear of the drawer latch.
     for (int i = 0; i < 3; ++i) {
         float yaw = .12f * (i - 1);
         V u{cosf(yaw), 0, sinf(yaw)}, v{-sinf(yaw), 0, cosf(yaw)};
@@ -100,8 +98,9 @@ static void stationery(Scene &s) {
     s.rod({.072f, 1.151f, .412f}, {.08f, 1.151f, .43f}, .005f, alloy);
 }
 void workstation(Scene &s, const Room &m, float light) {
-    desk(s, {}, 1, drawerTravel(m), m.state == Pair2Completed ? 1.f : 0);
-    noticeBoard(s);
+    desk(s, drawerTravel(m));
+    // Leave clearance for the intake grille on the return wall.
+    s.at({.38f, 0, 0}, noticeBoard);
     readingLamp(s, light);
     archives(s);
     stationery(s);

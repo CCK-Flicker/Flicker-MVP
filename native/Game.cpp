@@ -145,7 +145,10 @@ int Game::available(Str *why) const {
 void Game::select(bool past) {
     if (tx.active() || !tool)
         return;
-    int i = target();
+    float distance;
+    int i = target(&distance);
+    if (tutorial)
+        shot = {cam.eye + cam.forward() * distance, past, BeamShot::duration};
     if (i < 0)
         return message(L"조준점에 물체를 맞추세요", true);
     if (!enabled(i))
@@ -251,6 +254,8 @@ void Game::end(int e) {
 }
 void Game::play(Input &in) {
     t += step;
+    if (shot.ticks > 0)
+        --shot.ticks;
     noticeTime -= step;
     walkDelay -= step;
     if (++unitFrames == 60) {
@@ -262,6 +267,7 @@ void Game::play(Input &in) {
     if (in.pressed[VK_ESCAPE]) {
         if (tutorial && !tx.active() && (tx.past >= 0 || tx.future >= 0)) {
             tx.cancel();
+            shot = {};
             noticeTime = 0;
             return;
         }

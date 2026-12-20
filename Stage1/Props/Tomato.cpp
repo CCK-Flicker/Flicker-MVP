@@ -13,7 +13,6 @@ void draw(Scene &s, const Room &m) {
         V node = stake + V{0, y, 0};
         s.rod(node, node + V{0, .022f, 0}, .022f, 0x77512e);
     }
-    s.tag = m.state <= Pair1Completed ? 2.f : 0;
     s.model(Planter, root - V{0, .127f, 0}, {.521f, .301f, .521f}, 0xbc633e, finish::clay);
     s.rod(root - V{0, .036f, 0}, root + V{0, .007f, 0}, .225f, 0x37231b, 0, finish::earth);
     for (int i = 0; i < 19; i++) {
@@ -69,7 +68,6 @@ void draw(Scene &s, const Room &m) {
                       {-sinf(a) * .029f, 0, cosf(a) * .029f}, 0x4d6929, 0, finish::foliage);
             }
         }
-    s.tag = 0;
 }
 void use(Room &m) {
     if (m.state == Pair1Completed)

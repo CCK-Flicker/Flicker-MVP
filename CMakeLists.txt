@@ -14,7 +14,7 @@ add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8;/W4;/permissive-;/EHsc;/MP
 add_library(TimeRuntime STATIC
     native/Input.cpp native/Game.cpp native/Stages.cpp native/Physics.cpp native/Transfer.cpp
     native/Renderer.cpp native/Scene.cpp native/Hud.cpp
-    native/Art/Instrument.cpp native/Art/Office.cpp native/Art/Lab.cpp
+    native/Art/TimeGun.cpp native/Art/Instrument.cpp native/Art/Office.cpp native/Art/Lab.cpp
     native/Art/Objects.cpp native/Art/World.cpp)
 target_link_libraries(TimeRuntime PUBLIC d3d11 dxgi d3dcompiler d2d1 dwrite winmm shell32)
 
