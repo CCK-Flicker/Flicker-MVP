@@ -39,11 +39,59 @@ static void hallway(Scene &s, float center, float start) {
             s.box(p, {.08f, 2.39f, 1.42f}, green);
             s.box(p + V{0, .46f, 0}, {.09f, .33f, .58f}, coal);
             s.box(p + V{-side * .09f, -.19f, .57f}, {.15f, .06f, .19f}, steel);
-            s.ball(p + V{-side * .04f, .97f, -.54f}, {.07f, .07f, .07f}, i == 3 ? red : white, 1);
+            s.box(p + V{-side * .04f, .97f, -.54f}, {.047f, .074f, .16f}, i == 3 ? red : white, .86f);
+            s.box(p + V{-side * .04f, .45f, 0}, {.023f, .24f, .48f}, 0x375559, .18f);
+            s.box(p + V{-side * .04f, -.67f, 0}, {.029f, .026f, 1.31f}, rust);
             for (int j = 0; j < 5; j++)
                 s.box(p + V{0, -.9f + j * .044f, 0}, {.095f, .022f, .59f}, coal);
             s.label(p + V{-.12f * side, .11f, 0}, num(37 + i * 2 + (side > 0)), casein, .18f);
         }
+}
+static void quarters(Scene &s) {
+    // Articulated reading lamp, mounted at the edge of the bunk.
+    V foot{-2.88f, .93f, 3.59f}, joint{-2.94f, 1.54f, 3.53f}, neck{-2.73f, 1.69f, 3.21f};
+    s.rod(foot - V{0, .03f, 0}, foot, .126f, coal);
+    for (float dx : {-.023f, .023f}) {
+        V d{dx, 0, 0};
+        s.rod(foot + d, joint + d, .012f, steel);
+        s.rod(joint + d, neck + d, .012f, steel);
+    }
+    for (V p : {foot, joint, neck})
+        s.ball(p, {.073f, .073f, .073f}, rust);
+    for (int i = 0; i < 8; ++i) {
+        V p = neck - V{0, i * .018f, 0};
+        s.rod(p, p - V{0, .019f, 0}, .068f + i * .014f, i == 7 ? rust : green);
+    }
+    s.ball(neck - V{0, .145f, 0}, {.211f, .09f, .211f}, 0xffcf85, 1);
+    // Window hardware, draw cords and a folded blanket.
+    for (float z : {.085f, 1.49f, 2.913f})
+        s.box({-4.315f, 1.85f, z}, {.047f, 1.56f, .045f}, steel);
+    s.box({-4.30f, 1.065f, 1.5f}, {.24f, .061f, 3.2f}, steel);
+    for (float z : {.245f, 2.71f}) {
+        s.rod({-4.248f, 2.63f, z}, {-4.248f, 1.79f, z}, .006f, casein);
+        s.ball({-4.248f, 1.79f, z}, {.04f, .057f, .04f}, rust);
+    }
+    for (int i = 0; i < 3; ++i)
+        s.box({-3.67f, .94f + .066f * i, .4f}, {1.167f, .074f, .64f - i * .023f}, 0x526b64);
+    for (float z : {.24f, .30f}) {
+        s.box({-3.67f, 1.111f, z}, {1.135f, .008f, .031f}, casein);
+        s.box({-3.085f, 1.01f, z}, {.009f, .175f, .031f}, casein);
+    }
+    // Coat rail, collar, reflective cuffs and breast pockets.
+    s.rod({-1.74f, 2.65f, 3.77f}, {-1.08f, 2.65f, 3.77f}, .031f, steel);
+    s.rod({-1.42f, 2.65f, 3.77f}, {-1.42f, 2.35f, 3.72f}, .017f, coal);
+    for (float sign : {-1.f, 1.f}) {
+        V collar{-1.42f + sign * .119f, 2.36f, 3.64f};
+        s.rod(collar, {-1.42f, 2.21f, 3.618f}, .036f, 0x784421);
+        s.box({-1.42f + sign * .135f, 2.064f, 3.643f}, {.167f, .153f, .049f}, 0x926035);
+        s.box({-1.42f + sign * .135f, 2.115f, 3.615f}, {.174f, .05f, .012f}, rust);
+        s.rod({-1.42f + sign * .34f, 1.62f, 3.72f}, {-1.42f + sign * .35f, 1.56f, 3.72f}, .094f, casein);
+    }
+    // Light the doorway without obstructing the route.
+    s.box({0, 2.897f, 3.825f}, {2.05f, .18f, .235f}, coal);
+    s.box({0, 2.876f, 3.698f}, {1.68f, .043f, .032f}, white, .88f);
+    s.box({1.26f, 1.914f, 3.827f}, {.571f, .35f, .06f}, green);
+    s.box({1.26f, 1.746f, 3.788f}, {.54f, .025f, .018f}, rust);
 }
 static void pipes(Scene &s, float x, float z, float end, float y) {
     for (int j = 0; j < 4; j++) {
@@ -158,6 +206,7 @@ void Map::geometry(Scene &s) {
     }
     if (service) {
         hallway(s, 0, 4);
+        quarters(s);
         b({-3.7f, .698f, 1.25f}, {1.35f, .24f, 2.75f}, stone);
         b({-3.7f, .881f, 2.29f}, {1.18f, .23f, .53f}, casein);
         for (int j = 0; j < 11; j++)
@@ -168,11 +217,6 @@ void Map::geometry(Scene &s) {
             b({-4.29f, 2.54f - .063f * i, 1.5f}, {.06f, .042f, 3}, steel);
         b({-2.13f, .867f, 3.35f}, {1.79f, .075f, 1.11f}, steel);
         photo(s, {-2, 1.16f, 3.19f}, .61f);
-        if (elapsed < 7 || cam.eye.z < 3) {
-            s.pass = Device;
-            s.box({.371f, .193f, .512f}, {.091f, .091f, .003f}, white, 0, 8);
-            s.pass = Opaque;
-        }
         b({-2.23f, 1.956f, 3.834f}, {.72f, .88f, .048f}, casein);
         s.label({-2.23f, 2.18f, 3.792f}, L"지상 복귀  /  24", coal, .068f);
         for (int i = 0; i < 30; i++)
@@ -222,8 +266,32 @@ void Map::geometry(Scene &s) {
         }
         if (player.p.z > 30) {
             float lift = complete || segment >= 6 ? 1 : ready() ? pair[1].ratio() : 0;
-            b({.6f, 2.42f + lift * .88f, 42}, {2.18f, 1.22f, 2.1f}, rust);
-            b({4, 1.75f + lift * 4, 46.88f}, {7, 3.58f, .24f}, steel);
+            float cargoY = 2.42f + lift * .88f;
+            b({.6f, cargoY, 42}, {2.18f, 1.22f, 2.1f}, rust);
+            for (float side : {-1.f, 1.f}) {
+                float x = .6f + side * .87f;
+                s.rod({x, cargoY, 41.3f}, {x, 4.02f, 41.3f}, .041f, coal);
+                b({x, cargoY, 40.932f}, {.125f, 1.23f, .065f}, steel);
+                b({x, cargoY - .38f, 40.89f}, {.181f, .16f, .035f}, coal);
+                for (float h : {.78f, 1.86f})
+                    b({4 + side * 3.4f, h, 41}, {1.94f, .095f, .12f}, rust);
+                for (int i = 0; i < 7; i++)
+                    b({4 + side * 3.4f + (i - 3) * .25f, 1.26f, 41}, {.063f, 2.46f, .073f}, steel);
+            }
+            float gateY = 1.75f + lift * 4;
+            b({4, gateY, 46.88f}, {7, 3.58f, .24f}, steel);
+            for (int i = -4; i <= 4; i++)
+                b({4, gateY + i * .38f, 46.736f}, {6.79f, .32f, .073f}, 0x344e53);
+            for (int i = -9; i <= 9; i++)
+                s.add(Cube, {4 + i * .34f, gateY - 1.55f, 46.68f}, {.16f, 0, 0}, {.17f, .28f, 0},
+                      {0, 0, .052f}, rust);
+            for (float side : {-1.f, 1.f}) {
+                b({4 + side * 3.31f, 1.87f, 46.64f}, {.25f, 3.78f, .33f}, coal);
+                b({4 + side * 3.31f, 2.87f, 46.453f}, {.088f, 1.07f, .046f}, lift == 1 ? cyan : red,
+                  .9f);
+            }
+            b({4, gateY, 46.64f}, {2.72f, .79f, .12f}, coal);
+            s.label({4, gateY, 46.55f}, L"07    /    화물 승강기", casein, .232f);
         }
         platform(s);
     } else if (works) {
@@ -237,12 +305,18 @@ void Map::geometry(Scene &s) {
             }
         for (int j = 0; j < 6; j++)
             pipes(s, -8 + j * 3.f, 1, 26, 3.77f);
+        s.rod({0, 2.12f, 8.926f}, {0, 2.12f, 9.07f}, 1.58f, steel);
+        s.rod({0, 2.12f, 8.894f}, {0, 2.12f, 8.94f}, 1.29f, 0x10181a);
         for (int i = 0; i < 18; i++) {
             V d{1.41f * cosf(i * pi / 9), 1.41f * sinf(i * pi / 9), 0};
             V p{0, 2.12f, 8.83f};
             s.rod(p + d, p + d + V{0, 0, .15f}, .116f, steel);
             float a = i * pi / 9 + (complete ? 0 : t * 1.56f);
-            s.rod(p, p + V{1.21f * sinf(a), 1.21f * cosf(a), 0}, .065f, coal);
+            V axis{sinf(a), cosf(a), 0}, side{cosf(a), -sinf(a), 0};
+            s.add(Cube, p + axis * .79f, side * .21f + V{0, 0, .099f}, axis * .91f, {0, 0, .033f},
+                  steel);
+            s.rod(p + d - V{0, 0, .008f}, p + d - V{0, 0, .04f}, .046f, rust);
+            s.rod(p + axis * 1.14f, p + axis * 1.22f, .049f, complete ? cyan : amber, .62f);
         }
         s.rod({0, 2.12f, 8.65f}, {0, 2.12f, 9}, .41f, steel);
         s.label({0, 2.1f, 8.61f}, L"R-07", casein, .161f);
@@ -261,6 +335,8 @@ void Map::devices(Scene &s) {
         for (int i = 0; i < int(pair.size()); ++i) {
             V p = pair[i].base.c;
             float k = seat() ? .46f : 1;
+            if (size_t(i) < s.cellLights.size())
+                s.cellLights[i] = {p.x, p.y, p.z, (i ? 1.f : -1.f) * pair[i].ratio() * k};
             s.tag = tx.past == i ? 1.f : tx.future == i ? 2.f : 0.f;
             int col = complete ? white : i ? amber : cyan;
             s.rod(p - V{0, .79f * k, 0}, p + V{0, .79f * k, 0}, .47f * k, coal);
@@ -271,9 +347,18 @@ void Map::devices(Scene &s) {
                 s.rod(q, q + V{0, .081f * k, 0}, .48f * k, j < 10 * pair[i].ratio() ? col : steel,
                       j < 10 * pair[i].ratio() ? .81f : .08f);
             }
-            for (float dy : {-.74f, .69f})
+            for (float dy : {-.74f, .69f}) {
                 ring(s, p + V{0, k * dy, 0}, .48f * k, .055f * k, inYard() ? col : steel,
                      inYard() ? .72f : 0, 16);
+                ring(s, p + V{0, k * dy * .914f, 0}, .482f * k, .014f * k, col, .47f, 24);
+            }
+            for (int j = 0; j < 4; j++) {
+                float a = pi * (.25f + .5f * j);
+                V q = p + V{cosf(a), 0, sinf(a)} * (.501f * k);
+                s.rod(q - V{0, .73f * k, 0}, q + V{0, .71f * k, 0}, .025f * k, steel);
+                for (float y : {-.59f, .55f})
+                    s.rod(q + V{0, y * k, 0}, q + V{0, (y + .07f) * k, 0}, .044f * k, rust);
+            }
             s.tag = 0;
             Str name = pair[i].name;
             if (inYard())

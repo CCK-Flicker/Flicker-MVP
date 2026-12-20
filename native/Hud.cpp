@@ -5,6 +5,22 @@ void Renderer::rect(float x, float y, float width, float height, int rgb, float 
     brush->SetColor(D2D1::ColorF(rgb, a));
     canvas->FillRectangle({x, y, x + width, y + height}, brush.Get());
 }
+void Renderer::panel(float x, float y, float width, float height, float radius, int rgb, float a) {
+    brush->SetColor(D2D1::ColorF(rgb, a));
+    canvas->FillRoundedRectangle({{x, y, x + width, y + height}, radius, radius}, brush.Get());
+}
+void Renderer::reticle(int rgb, bool focused) {
+    float radius = focused ? 10.f : 7.f;
+    for (int pass = 0; pass < 2; ++pass) {
+        float pad = pass ? 0.f : 1.f;
+        int tint = pass ? rgb : 0x08171d;
+        for (float side : {-1.f, 1.f}) {
+            rect(638 + side * radius - pad, 359 - pad, 4 + pad * 2, 2 + pad * 2, tint);
+            rect(639 - pad, 358 + side * radius - pad, 2 + pad * 2, 4 + pad * 2, tint);
+        }
+        rect(639 - pad, 359 - pad, 2 + pad * 2, 2 + pad * 2, tint);
+    }
+}
 void Renderer::text(float x, float y, float size, const Str &s, int rgb, bool bold, bool centered) {
     if (s.empty())
         return;

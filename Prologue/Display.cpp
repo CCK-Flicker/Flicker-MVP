@@ -101,15 +101,27 @@ void Map::draw(Renderer &r, const wchar_t *file) {
         for (auto &m : pass)
             m.clear();
     s.labels.clear();
+    s.cellLights = {};
     s.tag = 0;
     s.pass = Opaque;
     s.alpha = 1;
     geometry(s);
+    if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
+        // Keep the portrait aligned with the ID panel as the window resizes.
+        r.resize();
+        float pixel = .51f * tanf(.96f * .5f) / 360;
+        float aspect = r.sx / r.sy;
+        s.pass = Device;
+        s.box({575 * pixel * aspect, 292 * pixel, .511f}, {66 * pixel * aspect, 66 * pixel, .002f},
+              white, 0, 8);
+        s.pass = Opaque;
+    }
     float palette = inYard()                                              ? 4.5f
                     : train() || boarding                                 ? 4.f
                     : final() && elapsed >= 57                            ? 7.f
                     : seat() || (cam.eye.z >= 33 && place == Place::Ward) ? 6.f
                     : place == Place::Ward                                ? 5.f
+                    : place == Place::Service                             ? 3.5f
                                                                           : 3.f;
     Camera view = cam;
     if (train()) {
@@ -134,7 +146,7 @@ void Map::overlay(Renderer &r) {
         text(640, y, size, str, col, true);
     };
     auto panel = [&](float x, float y, float w, float h, float a = .82f) {
-        r.rect(x, y, w, h, 0x070e11, a);
+        r.panel(x, y, w, h, w >= 1280 ? 0.f : 7.f, 0x08171d, a);
     };
     float t = elapsed;
     if (final()) {
@@ -185,34 +197,43 @@ void Map::overlay(Renderer &r) {
                  360 - scalar(d, r.camera.up()) * f - size * .55f, size, l.text, l.color, true);
         }
         if (!train() && !boarding) {
-            panel(30, 28, 390, 66, .72f);
-            r.rect(30, 28, 3, 66, rust);
-            text(48, 36, 12, L"037    /    시설 정비         ·         TAB  배치도", 0x9bb1ad);
-            text(48, 57, 18,
+            panel(28, 26, inYard() ? 392.f : 350.f, 72, .86f);
+            text(47, 37, 13, L"037    /    시설 정비", cyan);
+            float tab = inYard() ? 310.f : 268.f;
+            r.panel(tab, 36, 37, 21, 4, 0xb8ccd0, .2f);
+            r.text(tab + 18, 37, 13, L"Tab", white, true, true);
+            r.text(tab + 44, 37, 13, L"배치도", 0xc1d2d4);
+            text(46, 59, 18,
                  inYard() ? (complete ? L"하부 집하장    /    거주동 진입"
                                       : L"하부 집하장   /   폐객차의 5초 배분")
                           : L"중앙 시간 원자로를 복구하십시오.");
             if (inYard() && !complete) {
-                panel(30, 98, 390, 40, .72f);
-                text(48, 107, 15, L"기록계  " + num(pair[0].ms / 1000) + L"초", cyan);
-                text(159, 107, 15, L"인양기  " + num(pair[1].ms / 1000) + L" / 2초",
+                panel(28, 104, 392, 40, .82f);
+                text(48, 113, 15, L"기록계  " + num(pair[0].ms / 1000) + L"초", cyan);
+                text(159, 113, 15, L"인양기  " + num(pair[1].ms / 1000) + L" / 2초",
                      pair[1].ms == 2000 ? white : amber);
-                text(289, 107, 15, L"방화문  " + num(pair[2].ms / 1000) + L" / 3초",
+                text(289, 113, 15, L"방화문  " + num(pair[2].ms / 1000) + L" / 3초",
                      pair[2].ms == 3000 ? white : amber);
             }
             if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
-                text(912, 76, 13, L"중앙 정비반   /   037", 0xadc6c4);
-                text(912, 99, 19, L"윤재현    기술자");
+                panel(1003, 26, 172, 84, .85f);
+                text(1021, 41, 13, L"중앙 정비반   /   037", 0xadc6c4);
+                text(1021, 65, 18, L"윤재현    기술자");
+                r.rect(1182, 104, 66, 3, cyan);
             }
-            int col = aim() < 0 ? white : aim() ? amber : cyan;
-            r.rect(637, 357, 6, 6, col);
+            int target = aim();
+            if (tool || ready())
+                r.reticle(target < 0 ? 0xf5f4e9 : target ? amber : cyan, target >= 0);
+            else if (elapsed > 3)
+                r.panel(638, 358, 4, 4, 2, white);
             if (ready() && !complete) {
-                panel(30, 507, 371, 122);
-                text(47, 520, 16, L"좌   ◀  " + (tx.past < 0 ? Str(L"역행 대상") : pair[tx.past].name),
-                     cyan);
-                text(47, 551, 16,
-                     L"우   ▶  " + (tx.future < 0 ? Str(L"진행 대상") : pair[tx.future].name), amber);
-                text(47, 589, 15,
+                panel(28, 514, 291, 122);
+                text(47, 527, 16,
+                     L"좌클릭     " + (tx.past < 0 ? Str(L"역행 대상") : pair[tx.past].name), cyan);
+                text(47, 558, 16,
+                     L"우클릭     " + (tx.future < 0 ? Str(L"진행 대상") : pair[tx.future].name), amber);
+                r.rect(47, 589, 253, 1, white, .26f);
+                text(47, 598, 15,
                      L"휠  " +
                          num(tx.active()   ? tx.amount / 1000
                              : tx.paired() ? tx.limit(pair) / 1000
@@ -253,12 +274,17 @@ void Map::overlay(Renderer &r) {
             text(960, 90, 14, L"중앙 원자로  /  붕괴까지", casein);
             text(960, 111, 35, L"06 : 14 : " + two(60 - int(t)), red);
         }
-        if (!line().empty()) {
-            panel(140, 431, 1000, 46, .64f);
-            center(441, 18, line());
-        }
-        panel(262, 652, 756, 42, .78f);
-        center(662, 16, hint());
+        auto caption = [&](const Str &s, float y, float size, int col) {
+            if (s.empty())
+                return;
+            float w = 42;
+            for (auto c : s)
+                w += size * (c == ' ' ? .35f : c < 128 ? .66f : 1.f);
+            panel(640 - w * .5f, y, w, 41, .81f);
+            center(y + 8, size, s, col);
+        };
+        caption(line(), ready() && !complete ? 456.f : 592.f, 18, 0xfff0d2);
+        caption(hint(), 653, 16, 0xe6f2f0);
         if (chart && !rooms.empty()) {
             panel(0, 0, 1280, 720, .99f);
             text(226, 77, 21, L"시 설 배 치 도      /      037");
