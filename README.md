@@ -43,7 +43,9 @@ ctest --test-dir build -C Release -R "prologue_walk|stage1_walk" --output-on-fai
 
 이전 10개 층 버전은 [DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)와 [실행 안내](RUN.md)에 보존했습니다. 프롤로그는 이전 버전의 저장 파일을 사용하지 않습니다.
 
-## 설계 자료
+## 설계와 음성 자료
+
+[안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
 현재 첫 번째 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
 

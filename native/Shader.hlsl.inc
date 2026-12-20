@@ -113,7 +113,8 @@ float4 PS(Out b):SV_TARGET{
   float bank=exp(-.64*pow(abs(abs(p.x)-1.85),2));
   float diffuse=saturate(dot(n,ray));
   float3 fill=cool*(.26+.065*n.y+.12*ndl*shade);
-  fill+=warm*pool*(.85+1.93*diffuse)*(.6+.4*shade)*(1-.63*mains);
+  fill+=warm*pool*(.85+1.93*diffuse)*(.92+.08*shade)*(1-.63*mains);
+  fill+=float3(.48,.81,.77)*mains*smoothstep(3.65,5.3,p.x);
   fill+=mains*float3(.89,.96,1)*(.28+.12*bank+.4*ndl*shade+.08*n.y);
   float3 lit=base*rough*fill;
   float polished=b.extra.y==11?1:.38;
@@ -269,7 +270,7 @@ float4 finish(Pixel i):SV_TARGET{
  float inner=0,outer=0;
  [unroll]for(int k=0;k<8;k++){
  float2 off=float2(cos(k*.785398),sin(k*.785398));
- inner+=abs(tag-group(tap(uv+pix*round(off*1.45)).a));
+ inner+=abs(tag-group(tap(uv+pix*round(off*1.85)).a));
  outer+=abs(tag-group(tap(uv+pix*round(off*3.2)).a));
  }
  float3 tint=tag<1.5?float3(.17,1,.89):float3(1,.61,.19);
