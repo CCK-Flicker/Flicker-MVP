@@ -4,7 +4,7 @@
 
 ## 3분 제출본
 
-[아틀라스와 첫 번째 방을 연결한 버전](https://github.com/CCK-Flicker/Flicker-MVP/commit/5af368490129bd8d4566aa05bdf7b63c26591f92)의 시연입니다. 표의 시작 위치는 30fps 기준 분, 초, 프레임 순서입니다.
+[아틀라스와 첫 번째 방의 조명과 조작 안내를 개선한 버전](https://github.com/CCK-Flicker/Flicker-MVP/commit/35257d2ac3e1a9fe7bdde7bc7c330fbd0c35c0fe)의 시연입니다. 표의 시작 위치는 30fps 기준 분, 초, 프레임 순서입니다.
 
 | 영상 시작 위치 | 편집용 파일 | 내용 |
 | --- | --- | --- |
