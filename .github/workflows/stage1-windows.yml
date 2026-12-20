@@ -51,7 +51,7 @@ jobs:
           path: |
             build/office-menu.png
             build/stage1-*.png
-            build/stage2-*.png
+            build/tutorial-*.png
             build/dorm.png
           if-no-files-found: error
           retention-days: 14

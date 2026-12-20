@@ -11,8 +11,8 @@ void Room::overlay(Renderer &r) const {
     };
     if (paused || finished()) {
         r.rect(0, 0, 1280, 720, ink, .87f);
-        center(202, 15, L"시 간 관 리 국     /     0 2", muted);
-        center(246, 41, paused ? L"일시 정지" : L"두 번째 방을 나왔다");
+        center(202, 15, L"시 간 관 리 국     /     0 1", muted);
+        center(246, 41, paused ? L"일시 정지" : L"스테이지 1 완료");
         if (paused) {
             center(333, 16, L"좌클릭   과거       우클릭   미래       F   전송       E   상호작용");
             center(368, 16, L"WASD   이동       Esc   선택 취소 / 계속하기", muted);

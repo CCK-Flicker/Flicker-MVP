@@ -184,7 +184,7 @@ void Renderer::hud(const Game &g) {
         rect(32, 27, g.tutorial ? 223.f : 475.f, height, ink, .85f);
         rect(32, 27, 3, height, g.tutorial ? 0x67baff : mint);
         text(50, 39, 14,
-             g.tutorial ? L"STAGE 01    /    나무와 다리" :
+             g.tutorial ? L"튜토리얼    /    나무와 다리" :
              (g.stage ? L"B" + two(g.stage) : L"지상") + L"    /    " + g.department() + L"    ·    " +
                  g.title(),
              sage, true);

@@ -19,7 +19,7 @@ void verify(HWND window, bool shots) {
         game.draw(renderer, L"office-menu.png");
     in.pressed[VK_RETURN] = true;
     game.tick(in);
-    require(game.current().id == "stage1" && game.capture(), "menu -> bridge");
+    require(game.current().id == "tutorial" && game.capture(), "menu -> bridge");
     auto &training = dynamic_cast<Opening &>(*game.stage).game;
     auto advance = [&](int ticks) {
         for (int i = 0; i < ticks; ++i)
@@ -27,13 +27,13 @@ void verify(HWND window, bool shots) {
     };
     advance(10);
     if (shots)
-        game.draw(renderer, L"stage1-start.png");
+        game.draw(renderer, L"tutorial-start.png");
     training.cam.look({0, 0, 5});
     in.left = true;
     game.tick(in);
     require(training.shot.rewind && training.shot.ticks && training.tx.past >= 0, "bridge beam");
     if (shots)
-        game.draw(renderer, L"stage1-beam.png");
+        game.draw(renderer, L"tutorial-beam.png");
     in.pressed[VK_ESCAPE] = true;
     game.tick(in);
     require(!game.paused() && training.tx.past < 0 && !training.shot.ticks, "cancel bridge");
@@ -51,11 +51,11 @@ void verify(HWND window, bool shots) {
     require(training.solved() && training.time(Bridge) == 0 && training.time(Plant) == 5000,
             "restored bridge and grown tree");
     if (shots)
-        game.draw(renderer, L"stage1-restored.png");
+        game.draw(renderer, L"tutorial-restored.png");
     in.held['W'] = true;
-    for (int i = 0; i < 400 && game.current().id == "stage1"; ++i)
+    for (int i = 0; i < 400 && game.current().id == "tutorial"; ++i)
         game.tick(in);
-    require(game.current().id == "stage2" && game.capture() && !in.held['W'], "crossing -> stage 2");
+    require(game.current().id == "stage1" && game.capture() && !in.held['W'], "crossing -> stage 1");
     Room &m = dynamic_cast<Room &>(*game.stage);
     auto frame = [&](int count = 1) {
         while (count--) {
@@ -101,7 +101,7 @@ void verify(HWND window, bool shots) {
         key('F');
         require(m.progress(a) == .5f && m.progress(b) == .5f && m.valid(), "concurrent animation");
         if (result == Pair1Completed)
-            shot(L"stage2-transfer.png");
+            shot(L"stage1-transfer.png");
         frame(60);
         require(m.state == result && m.progress(a) == 1 && m.progress(b) == 1 && !m.transfer, "commit");
     };
@@ -144,22 +144,22 @@ void verify(HWND window, bool shots) {
     turn(false);
     require(stopped > 1 && m.body.p.z == stopped, "look at workbench collision");
     key('R');
-    shot(L"stage2-start.png");
+    shot(L"stage1-start.png");
     face(m.layout.item(S1_Wire).center);
     walk('W', 42);
     face(m.layout.item(S1_Wire).point({0, -.14f, -.16f}));
-    shot(L"stage2-wire-close.png");
+    shot(L"stage1-wire-close.png");
     key('R');
     pick(S1_Wire, true);
-    shot(L"stage2-blue.png");
+    shot(L"stage1-blue.png");
     frame(BeamShot::duration);
     require(!m.shot.ticks && m.past == S1_Wire, "selection outlasts beam");
-    shot(L"stage2-marked.png");
+    shot(L"stage1-marked.png");
     key('F');
     require(!m.transfer, "single target");
     pick(S1_Wire, false);
     require(m.past == None, "same target");
-    shot(L"stage2-orange.png");
+    shot(L"stage1-orange.png");
     pick(S1_Tomato, true);
     key('F');
     require(!m.transfer, "wrong way");
@@ -173,20 +173,20 @@ void verify(HWND window, bool shots) {
     require(!m.transfer && !m.valid() && m.progress(S1_Wire) == 0, "reset during transfer");
     pick(S1_Wire, true);
     pick(S1_Tomato, false);
-    shot(L"stage2-tomato.png");
+    shot(L"stage1-tomato.png");
     execute(Pair1Completed);
     frame(36);
     aim(S1_Tomato);
-    shot(L"stage2-light.png");
+    shot(L"stage1-light.png");
     key('E');
     key('E');
     require(m.state == TomatoConsumed, "eat");
     pick(S1_Frame, true);
-    shot(L"stage2-frame.png");
+    shot(L"stage1-frame.png");
     face(m.view.eye + V{1, 0, 0});
     walk('W', 26);
     aim(S1_DrawerBattery);
-    shot(L"stage2-desk.png");
+    shot(L"stage1-desk.png");
     key('E');
     require(m.drawer == 0, "locked");
     require(m.past == S1_Frame, "selection lost crossing the room");
@@ -195,7 +195,7 @@ void verify(HWND window, bool shots) {
     aim(S1_Frame);
     key('E');
     require(m.inspecting, "observe");
-    shot(L"stage2-message.png");
+    shot(L"stage1-message.png");
     key(VK_ESCAPE);
     face(m.view.eye + V{1, 0, 0});
     walk('W', 27);
@@ -206,7 +206,7 @@ void verify(HWND window, bool shots) {
     aim(S1_EmployeeCard);
     key('E');
     require(m.state == DrawerOpened, "broken card");
-    shot(L"stage2-card.png");
+    shot(L"stage1-card.png");
     pick(S1_EmployeeCard, true);
     face(m.view.eye + V{1, 0, 0});
     walk('W', 27);
@@ -214,13 +214,13 @@ void verify(HWND window, bool shots) {
     key('E');
     require(m.state == DrawerOpened, "frozen");
     pick(S1_DoorIce, false);
-    shot(L"stage2-ice.png");
+    shot(L"stage1-ice.png");
     execute(Pair3Completed);
     key('E');
     require(m.state == Pair3Completed && !m.door, "missing card");
     aim(S1_EmployeeCard);
     frame(140); // Let the reader's previous status clear before photographing the repaired card.
-    shot(L"stage2-restored.png");
+    shot(L"stage1-restored.png");
     key('E');
     key('E');
     require(m.state == CardCollected, "collect");
@@ -235,7 +235,7 @@ void verify(HWND window, bool shots) {
     frame(63);
     require(m.state == CardTagged && !completions, "tag alone");
     face(m.view.eye + V{1, 0, 0});
-    shot(L"stage2-door.png");
+    shot(L"stage1-door.png");
     walk('W', 65);
     frame(180);
     require(completions == 1 && m.state == Stage1Completed, "exit crossing");
