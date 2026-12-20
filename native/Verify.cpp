@@ -287,15 +287,48 @@ int verify(HWND win, bool screenshots) {
     io.testing = true;
     io.event(WM_SETFOCUS, 0, 0);
     io.capture(true);
+    RECT area{};
+    GetClientRect(win, &area);
+    auto cursor = [&](int x, int y) {
+        io.event(WM_MOUSEMOVE, 0, MAKELPARAM(area.right / 2 + x, area.bottom / 2 + y));
+    };
+    for (int key : {'W', 'A', 'S', 'D'}) {
+        io.event(WM_KEYDOWN, key, 0);
+        cursor(4, -2);
+        io.motion(6, 3);
+        io.motion(5, -4);
+        cursor(12, 1);
+        io.sampleMouse();
+        test.require(io.state.dx == 11 && io.state.dy == -1, "raw and cursor counted twice");
+        io.state.flush();
+        io.event(WM_KEYDOWN, key, 1L << 30);
+        io.motion(0, 0);
+        cursor(1, 2);
+        cursor(-7, 9);
+        io.sampleMouse();
+        test.require(io.state.held[key] && !io.state.pressed[key] && io.state.dx == -7 &&
+                         io.state.dy == 9, "cursor fallback during key repeat");
+        cursor(0, 0);
+        io.sampleMouse();
+        test.require(io.state.dx == -7 && io.state.dy == 9, "cursor recenter drift");
+        io.state.flush();
+        io.event(WM_KEYUP, key, 0);
+    }
     Game g;
     g.load(0);
     io.event(WM_KEYDOWN, 'W', 0);
     io.motion(95, 44);
+    io.sampleMouse();
     for (int i = 0; i < 45; i++)
         g.tick(io.state);
     test.require(g.player.p.z > 2 && g.cam.yaw > -.1f && g.cam.pitch < -.16f, "Win32 input");
+    cursor(142, -38);
     io.event(WM_KILLFOCUS, 0, 0);
     test.require(!io.locked && !io.state.held['W'], "focus cleanup");
+    io.event(WM_SETFOCUS, 0, 0);
+    io.capture(true);
+    io.sampleMouse();
+    test.require(!io.state.dx && !io.state.dy, "stale motion on resume");
     test.out << "PASS window input and focus loss" << std::endl;
     test.route();
     test.g.load(1);

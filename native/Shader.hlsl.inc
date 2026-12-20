@@ -28,7 +28,11 @@ Out VS(In a){
  if(mode.x==1 && mode.z>=8 && (a.o.y>=3 || abs(a.o.x)>=3.98 || abs(a.o.z)>=2.98)) b.p=float4(0,0,-1,1);
  b.world=p;b.extra=float3(a.o.w,a.x.w,a.z.w);b.col=a.color;return b;
 }
-float hash(float2 p){return frac(52.982*frac(dot(p,float2(.06711,.00583))));}
+float hash(float2 p){
+ float3 h=frac(p.xyx*float3(.1031,.1030,.0973));
+ h+=dot(h,h.yzx+33.33);
+ return frac((h.x+h.y)*h.z);
+}
 float valueNoise(float2 p){
  float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);
  return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
@@ -43,17 +47,19 @@ float4 PS(Out b):SV_TARGET{
  float3 base=b.col.rgb;float a=b.col.a;
  if(mode.y==1)return float4(base*1.24,a);
  if(mode.y==2)return float4(base,a*(.47+.28*sin(b.p.y*1.5)+.6*pow(1-abs(dot(n,v)),2)));
- float3 uv=mul(float4(p+n*.016,1),sun).xyz;
+ bool lab=mode.z>=8;
+ float3 uv=mul(float4(p+n*(lab?.005:.016),1),sun).xyz;
  uv.xy=uv.xy*float2(.5,-.5)+.5;
  float shade=1;
  if(!tool && all(uv.xy>0)&&all(uv.xy<1)){
  shade=0;
  [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++)
- shade+=depthMap.SampleCmpLevelZero(cmp,uv.xy+float2(i,j)*1.36/2048,uv.z-.00055)/9;
+ shade+=depthMap.SampleCmpLevelZero(cmp,uv.xy+float2(i,j)*1.36/2048,uv.z-(lab?.00016:.00055))/9;
  }
  float2 st=abs(n.y)>.62?p.xz:abs(n.x)>.6?p.zy:p.xy;
  float dist=length(toEye);
- float speckle=hash(floor(st*184))-.5;
+ float detail=1-smoothstep(.002,.012,max(fwidth(st.x),fwidth(st.y)));
+ float speckle=(hash(floor(st*184))-.5)*detail;
  float stain=valueNoise(st*1.9)*.46+valueNoise(st*7)*.31+valueNoise(st*21)*.23;
  float rough=tool?.91+.04*speckle:.84+.26*stain+.079*speckle;
  if(b.extra.y==1){
@@ -96,30 +102,50 @@ float4 PS(Out b):SV_TARGET{
  if(!tool){
  c=lerp(c,mode.z==2?float3(1,.63,.35):float3(.46,.58,.58),saturate((dist-6)*(room?.007:.014)));
  }
- if(mode.z>=8 && !tool){
-  // Stage 1: a single emergency lamp and two banks of ceiling lights.
+ if(lab && !tool){
+  // Warm work light, cool overhead strips and their broad reflections.
   float mains=saturate(mode.z-8);
-  float3 bulb=float3(-1.65,2.37,2.13)-p;
-  float pool=1/(1+1.32*dot(bulb,bulb));
-  float3 local=float3(1,.78,.52)*pool*(1.36+1.75*saturate(dot(n,normalize(bulb))));
-  float3 fill=float3(.12,.19,.26)+local*(1-.8*mains);
+  float3 warm=float3(1,.735,.425),cool=float3(.63,.86,1);
+  float3 bulb=float3(-1.65,2.33,2.06)-p;
+  bulb.x-=clamp(bulb.x,-.32,.32);
+  float pool=1/(1+1.55*dot(bulb,bulb));
+  float3 ray=normalize(bulb);
   float bank=exp(-.64*pow(abs(abs(p.x)-1.85),2));
-  fill+=mains*float3(.74,.87,.95)*(.42+.24*bank+.43*ndl*shade+.12*n.y);
-  float3 lit=base*rough*fill+(.025+.045*mains)*rim+spec*(pool+mains)*.43;
-  if(n.y>.95 && p.y<.02)lit+=float3(.65,.8,.9)*bank*rim*.36*mains;
-  c=lerp(lit,base*1.52,b.extra.x);
+  float diffuse=saturate(dot(n,ray));
+  float3 fill=cool*(.26+.065*n.y+.12*ndl*shade);
+  fill+=warm*pool*(.85+1.93*diffuse)*(.92+.08*shade)*(1-.63*mains);
+  fill+=float3(.48,.81,.77)*mains*smoothstep(3.65,5.3,p.x);
+  fill+=mains*float3(.89,.96,1)*(.28+.12*bank+.4*ndl*shade+.08*n.y);
+  float3 lit=base*rough*fill;
+  float polished=b.extra.y==11?1:.38;
+  float shine=pow(saturate(dot(n,normalize(v+ray))),46)*pool;
+  float softbox=pow(saturate(1-abs(r.y-.61)),16);
+  lit+=polished*(warm*shine*1.32+cool*(rim*.18+softbox*.105+spec*(.15+mains)));
+  if(b.extra.y==11)lit*=.93+.12*valueNoise(st*float2(3,350))*detail;
+  if(b.extra.y==12){
+   float frost=valueNoise(st*18+.68*stain);
+   lit=lerp(lit,float3(.56,.86,1),.12+.47*rim+.29*frost);
+   lit+=.37*smoothstep(.78,.98,frost)+.25*softbox;
+  }
+  if(n.y>.95 && p.y<.02){
+   float2 spot=p.xz+r.xz*3.07/max(.05,r.y);
+   float stripLight=exp(-2.7*abs(abs(spot.x)-1.85))*(1-smoothstep(2,3.5,abs(spot.y)));
+   lit+=cool*(.035+rim*.12+stripLight*.34*mains)*(.35+stain);
+  }
+  c=lerp(lit,base*1.74,b.extra.x);
  }
  else if(mode.z>=3 && !tool){
   float tm=clock.x;
   // Overhead light pools, falloff from the inspection lamp and reflected strips on wet floors.
-  bool cavern=mode.z==4;
+  bool yard=mode.z==4.5;
+  bool cavern=mode.z==4 || yard;
   bool theatre=mode.z==6;
   float2 lamp=frac((p.xz+float2(3,3))/6)-.5;
   float beam=exp(-9*dot(lamp,lamp));
-  float noise=hash(floor(st*132))-.5;
+  float noise=(hash(floor(st*132))-.5)*detail;
   float leak=valueNoise(float2(st.x*13,st.y*.82));
-  float wet=.83+stain*.37+.18*noise-.23*leak;
-  float seams=1-smoothstep(0,.007,abs(frac(st.x*.61)-.5));
+  float wet=.89+stain*.28+.11*noise-.17*leak;
+  float seams=(1-smoothstep(0,.007,abs(frac(st.x*.61)-.5)))*detail;
   float drip=valueNoise(float2(st.x*3.72,st.y*.3));
   if(abs(n.y)<.1 && b.extra.x==0){
    wet*=.97+.38*drip-.35*seams-.23*smoothstep(.67,.91,leak);
@@ -127,14 +153,34 @@ float4 PS(Out b):SV_TARGET{
   }
   float pool=theatre?exp(-.18*dot(p.xz-float2(4,42),p.xz-float2(4,42))):beam;
   float cone=smoothstep(.78,.998,dot(normalize(clock.yzw),-v));
-  float power=(.16+.23*shade+.62*pool)*(.64+.45*saturate(n.y+.26))+
-    (.14+.57*cone)*saturate(1-dist*.077);
+  float power=(.28+.24*shade+.61*pool)*(.68+.43*saturate(n.y+.26))+
+    (.12+.44*cone)*saturate(1-dist*.077);
   if(theatre)power=.14+pool*1.25+.33*cone*saturate(1-dist*.103);
   if(mode.z==5)power*=.8+.08*sin(tm*4)+.07*sin(tm*27);
   float gleam=pow(saturate(1-abs(r.x*.79-r.z*.38)),23)*.16;
-  c=base*power*wet*float3(.84,.984,1.01)+float3(.72,.85,.9)*(spec*.47+gleam*.27+rim*.07);
-  if(n.y>.9)c+=(.12+.26*rim)*beam*wet*float3(.66,.76,.79);
-  if(cavern)c*=.81;
+  c=base*power*wet*float3(.82,.966,1.04)+float3(.72,.85,.9)*(spec*.47+gleam*.27+rim*.106);
+  c+=base*float3(.21,.103,.045)*saturate(-n.y+.31)*(.53+pool);
+  if(n.y>.9){
+   float2 spot=frac((p.xz+r.xz*3.4/max(.08,r.y))/6+.5)-.5;
+   float lines=exp(-85*spot.x*spot.x-9*spot.y*spot.y);
+   c+=(.13*beam+(.075+.28*rim)*lines)*wet*float3(.57,.81,.89);
+  }
+  if(cavern)c=c*.9+float3(.006,.014,.022);
+  if(yard){
+    // Sodium inspection lamps beside the two motors and cold spill from the recorder.
+    float3 hoist=p-float3(-9,2.9,18), gate=p-float3(8,2.9,23);
+    float3 recorder=p-float3(-1,1.4,10.68);
+    float3 lampPost=float3(abs(p.x)-14.8,p.y-3.3,frac(p.z*.25)*4-2);
+    float warm=1/(1+.17*min(dot(hoist,hoist),dot(gate,gate)));
+    float cold=1/(1+.31*dot(recorder,recorder))+.46/(1+.24*dot(lampPost,lampPost));
+    float3 spill=warm*float3(1,.46,.14)+cold*float3(.05,.91,1);
+    c+=base*wet*(float3(.085,.116,.15)+spill*.94)+spill*.05;
+    if(n.y>.94 && p.y<.01){
+      float puddle=smoothstep(.41,.56,valueNoise(p.xz*float2(.69,1.36))*.65+.35*stain);
+      float3 refl=cityArt.SampleLevel(linearSampler,float2(.5+.48*r.x,.69-.59*r.y+.024*noise),0).rgb;
+      c+=puddle*(.23+.57*rim)*(refl*float3(.75,.95,1.1)+spill*.84);
+    }
+  }
   if(b.extra.y>=2){
     float2 t=saturate(b.uv);
     float3 f=base;
@@ -154,60 +200,82 @@ float4 PS(Out b):SV_TARGET{
   if(b.extra.x>0)c=lerp(c,base*1.68,b.extra.x);
   float fog=saturate(1-exp(-max(0,dist-3)*(cavern?.011:.034)));
   if(b.extra.y==4)fog=.03;
-  c=lerp(c,cavern?float3(.153,.189,.20):float3(.058,.077,.082),fog);
+  c=lerp(c,cavern?float3(.163,.207,.24):float3(.082,.128,.151),fog);
   if(theatre)c+=.096*exp(-.37*abs(p.x-4))*saturate(p.y*.52);
   if(mode.z==7)c*=float3(1.6,.19,.16);
  }
  return float4(c,tool?dist*.34:1/b.p.w+b.extra.z*128);
 }
 Texture2D<float4> image:register(t1);
+Texture2D<float4> bloom:register(t7);
 struct Pixel{float4 p:SV_POSITION;float2 uv:TEXCOORD0;};
 Pixel quadVS(uint i:SV_VertexID){
  Pixel p;p.uv=float2((i<<1)&2,i&2);p.p=float4(p.uv*float2(2,-2)+float2(-1,1),0,1);return p;
 }
 float4 tap(float2 uv){return image.SampleLevel(linearSampler,uv,0);}
 float luminance(float3 rgb){return dot(rgb,float3(.299,.587,.114));}
+float4 extractLight(Pixel i):SV_TARGET{
+ float3 light=0;
+ [unroll]for(int y=-1;y<=1;y+=2)[unroll]for(int x=-1;x<=1;x+=2){
+  float3 c=tap(i.uv+float2(x*mode.w,y*eye.w)).rgb;
+  float peak=max(c.r,max(c.g,c.b));
+  light+=c*smoothstep(.84,1.48,peak);
+ }
+ return float4(light*.25,1);
+}
+float3 halo(float2 uv,float lod){
+ float2 d=float2(mode.w,eye.w)*exp2(lod)*2.1;
+ return .25*(bloom.SampleLevel(linearSampler,uv+d,lod).rgb+
+             bloom.SampleLevel(linearSampler,uv-d,lod).rgb+
+             bloom.SampleLevel(linearSampler,uv+float2(d.x,-d.y),lod).rgb+
+             bloom.SampleLevel(linearSampler,uv+float2(-d.x,d.y),lod).rgb);
+}
+float group(float z){return floor((z+1)/128);}
 float4 finish(Pixel i):SV_TARGET{
  float2 pix=float2(mode.w,eye.w),uv=i.uv;
  float4 center=tap(uv);
  float3 c=center.rgb;
- float tag=floor((center.w+1)/128);
+ float tag=group(center.a);
  float d=max(.001,center.w-tag*128);
  float2 a=float2(pix.x,0),b=float2(0,pix.y);
  float4 left=tap(uv-a),right=tap(uv+a),top=tap(uv-b),bottom=tap(uv+b);
  float2 grad=float2(luminance(right.rgb-left.rgb),luminance(bottom.rgb-top.rgb));
  float2 dir=float2(grad.y,-grad.x)/max(.03,length(grad));
- float3 edge=(tap(uv+dir*pix*.64).rgb+tap(uv-dir*pix*.64).rgb)*.5;
- c=lerp(c,edge,.52*smoothstep(.07,.36,length(grad)));
+ float3 edge=(tap(uv+dir*pix*.86).rgb+tap(uv-dir*pix*.86).rgb)*.5;
+ float3 avg=.25*(left.rgb+right.rgb+top.rgb+bottom.rgb);
+ c=lerp(c,lerp(edge,avg,.22),.72*smoothstep(.045,.32,length(grad)));
  float occ=0;
- float3 glow=0;
  float2 disk=float2(.65,.76);
- float radius=clamp(114/d,6,48);
+ float radius=clamp(114/d,6,48)*(.001389/eye.w);
  [unroll]for(int j=1;j<=14;j++){
  float f=j/14.;
  float2 offset=disk*(1.8+f*f*radius);
- float4 s=tap(uv+pix*offset);
- float diff=d-(s.a-128*floor((s.a+1)/128));
+ // Depth and object ID share alpha. Interpolating them creates false
+ // occluders at the silhouettes of interactable objects.
+ float z=tap(uv+pix*round(offset)).a;
+ float diff=d-(z-128*group(z));
  float threshold=.002*d+f*.027;
  occ+=smoothstep(threshold,threshold*4,diff)*saturate(1-diff/(.17+d*.088));
- float3 bright=tap(uv+pix*disk*(2+f*f*32)).rgb;
- glow+=max(0,bright-.92);
  disk=mul(float2x2(-.737,-.676,.676,-.737),disk);
  }
- c*=1-.97*occ/14;
- c+=glow*.046;
- c=c*(1+.085*c)/(1+.18*max(0,c-.45));
- c=(c-.42)*1.07+.411;
- c*=1-.53*dot(uv-.5,uv-.5);
- c+=(hash(i.p.xy)-.5)*.012;
+ c*=1-.9*occ/14;
+ c+=.22*halo(uv,.65)+.27*halo(uv,2.1)+.30*halo(uv,3.7);
+ // Roll off highlights without clipping the colored fluorescent tubes.
+ c=max(0,(c-.25)*1.065+.25);
+ float3 excess=max(0,c-.68);
+ c=min(c,.68)+excess/(1+excess*2.78);
+ c*=1-.43*dot(uv-.5,uv-.5);
+ c+=(hash(i.p.xy)-.5)*.006;
  if(tag>0){
- float outline=0;
+ float inner=0,outer=0;
  [unroll]for(int k=0;k<8;k++){
- float2 off=float2(cos(k*.785398),sin(k*.785398))*2.8;
- float adj=floor((tap(uv+pix*off).w+1)/128);
- outline=max(outline,step(.1,abs(tag-adj)));
+ float2 off=float2(cos(k*.785398),sin(k*.785398));
+ inner+=abs(tag-group(tap(uv+pix*round(off*1.85)).a));
+ outer+=abs(tag-group(tap(uv+pix*round(off*3.2)).a));
  }
- c=lerp(c,tag<1.5?float3(.09,.98,.88):float3(1,.57,.12),.09+.91*outline);
+ float3 tint=tag<1.5?float3(.17,1,.89):float3(1,.61,.19);
+ float pulse=.5+.5*sin(clock.x*3);
+ c=lerp(c,tint,.045+.2*saturate(outer*.34)+(.6+.1*pulse)*saturate(inner*.55));
  }
  return float4(c,1);
 }

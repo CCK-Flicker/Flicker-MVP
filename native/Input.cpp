@@ -8,7 +8,8 @@ void Input::flush() {
 }
 void WindowInput::registerMouse() {
     RAWINPUTDEVICE reg{1, 2, 0, window};
-    raw = RegisterRawInputDevices(&reg, 1, sizeof reg) != FALSE;
+    // WM_MOUSEMOVE stays enabled even if registration succeeds.
+    RegisterRawInputDevices(&reg, 1, sizeof reg);
 }
 static POINT center(HWND w) {
     RECT r{};
@@ -23,6 +24,8 @@ void WindowInput::capture(bool enable) {
         return;
     locked = enable;
     state = {};
+    cursorDelta = {};
+    relativeMotion = false;
     if (testing)
         return;
     if (enable) {
@@ -39,10 +42,28 @@ void WindowInput::capture(bool enable) {
     }
 }
 void WindowInput::motion(int x, int y) {
-    if (active && locked) {
+    if (active && locked && (x || y)) {
+        relativeMotion = true;
         state.dx += x;
         state.dy += y;
     }
+}
+void WindowInput::sampleMouse() {
+    // The same motion may arrive on both paths, in either order. Prefer
+    // relative packets for this pump only. Absolute devices, remote sessions
+    // and drivers that stop sending raw deltas still have the cursor path.
+    if (locked && (cursorDelta.x || cursorDelta.y)) {
+        if (!relativeMotion) {
+            state.dx += cursorDelta.x;
+            state.dy += cursorDelta.y;
+        }
+        if (!testing) {
+            POINT pt = center(window);
+            SetCursorPos(pt.x, pt.y);
+        }
+    }
+    cursorDelta = {};
+    relativeMotion = false;
 }
 void WindowInput::event(UINT msg, WPARAM key, LPARAM param) {
     if (msg == WM_KILLFOCUS || msg == WM_CANCELMODE || (msg == WM_ACTIVATEAPP && !key)) {
@@ -73,10 +94,8 @@ void WindowInput::event(UINT msg, WPARAM key, LPARAM param) {
             return;
         if (data.header.dwType == RIM_TYPEMOUSE) {
             auto &mouse = data.data.mouse;
-            if (raw && !(mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+            if (!(mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
                 motion(mouse.lLastX, mouse.lLastY);
-            else
-                raw = false;
         }
     }
     if (msg == WM_MOUSEWHEEL) {
@@ -93,14 +112,10 @@ void WindowInput::event(UINT msg, WPARAM key, LPARAM param) {
             state.left = true;
         if (msg == WM_RBUTTONDOWN)
             state.right = true;
-        if (msg == WM_MOUSEMOVE && locked && !raw && !testing) {
-            POINT middle = center(window);
-            ClientToScreen(window, &pos);
-            if (pos.x != middle.x || pos.y != middle.y) {
-                motion(pos.x - middle.x, pos.y - middle.y);
-                SetCursorPos(middle.x, middle.y);
-            }
-        }
+        // Positions are absolute. Use the last one, never sum distances
+        // from the center or count the event produced by recentering.
+        if (msg == WM_MOUSEMOVE && locked)
+            cursorDelta = {pos.x - r.right / 2, pos.y - r.bottom / 2};
     }
 }
 } // namespace dot

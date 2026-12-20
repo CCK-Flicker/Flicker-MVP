@@ -1,4 +1,5 @@
-#include "Map.h"
+#include "Campaign.h"
+#include "../Stage1/Audio.h"
 #include <wincodec.h>
 #include <chrono>
 #include <fstream>
@@ -50,14 +51,27 @@ void loadArt(Renderer &r) {
 struct Ambience {
     int last = 0;
     std::vector<short> wav;
-    void play(const Map &m) {
+    stage1::Audio effects;
+    void play(const Campaign &game) {
+        const auto &m = game.map;
+        if (game.room) {
+            const auto &room = *game.room;
+            int id = m.quiet || room.paused ? -1 : room.since < .5f ? int(room.state) : 0;
+            if (last != 10 + id) {
+                effects.play(id);
+                last = 10 + id;
+            }
+            return;
+        }
         int mood = m.paused || m.quiet || m.place == Place::Title ||
                            (m.place == Place::Ward && m.cam.eye.z >= 16) || m.seat()
                        ? 0
                    : m.final() ? (m.elapsed < 10                     ? 3
                                   : m.elapsed > 57 && m.elapsed < 60 ? 4
                                                                      : 0)
-                   : m.train() ? 2
+                   : m.boarding ? 5
+                   : m.train() ? (m.elapsed > m.rideEnd() - 3.7f ? 6 : m.elapsed < 3.3f ? 7 : 2)
+                   : m.inYard() && m.complete && m.opening < 1 ? 8
                                : 1;
         if (last == mood)
             return;
@@ -84,6 +98,28 @@ struct Ambience {
                 a = sinf(57 * f) * (expf(-q * 19) + .58f * expf(-fmodf(q + .81f, 1.f) * 21)) * 4;
             if (mood == 4)
                 a = (sinf(44 * f) + sinf(83 * f) + sinf(175 * f)) * expf(-q * 9) * 2;
+            if (mood == 5 || mood == 6) {
+                bool arriving = mood == 6;
+                float u = t - (arriving ? 2.12f : .03f);
+                float first = arriving ? 784.f : 523.25f;
+                float second = arriving ? 523.25f : 784.f;
+                a *= .38f;
+                if (u > 0)
+                    a += sinf(2*pi*first*u)*expf(-u*5);
+                if (u > .28f)
+                    a += sinf(2*pi*second*(u-.28f))*expf(-4*(u-.28f));
+                if (arriving) {
+                    float brake = 1-ease(t/2.4f);
+                    a += brake*(sinf(f*(47-3*t))+.18f*sinf(f*(770-71*t)));
+                } else
+                    a += .41f*sinf(f*(87+12*t))*sinf(pi*clamp(t/.9f));
+            }
+            if (mood == 7 || mood == 8) {
+                float speed = mood == 7 ? ease((t-.9f)/2.4f) : 1-ease((t-1.25f)/.6f);
+                a *= .36f+.64f*speed;
+                a += .78f*speed*sinf(f*(27+1.5f*t));
+                a += sinf(78*f)*expf(-std::max(0.f,t-.72f)*18)*ease((t-.69f)/.03f);
+            }
             wav[22 + j] = short(a * (mood == 1 ? 750 : 1700));
         }
         PlaySoundW((LPCWSTR)wav.data(), nullptr, SND_ASYNC | SND_MEMORY | SND_LOOP | SND_NODEFAULT);
@@ -110,12 +146,11 @@ static LRESULT CALLBACK proc(HWND win, UINT msg, WPARAM k, LPARAM l) {
     }
     return DefWindowProcW(win, msg, k, l);
 }
-static void run(HWND win) {
+static void run(HWND win, bool skip) {
     Renderer r;
     r.init(win);
     loadArt(r);
-    Map map;
-    map.load(Place::Service);
+    Campaign game(skip);
     WindowInput input;
     input.window = win;
     io = &input;
@@ -138,35 +173,37 @@ static void run(HWND win) {
             DispatchMessageW(&m);
         }
         if (lost) {
-            map.paused = true;
+            game.loseFocus();
             lost = false;
         }
         if (!io->active || IsIconic(win)) {
-            audio.play(map);
+            audio.play(game);
             WaitMessage();
             prev = Clock::now();
             continue;
         }
-        io->capture(!map.paused && !map.final());
+        io->capture(game.capture());
+        io->sampleMouse();
         auto now = Clock::now();
         acc += std::min(.13, std::chrono::duration<double>(now - prev).count());
         prev = now;
         while (acc >= step) {
-            if (map.paused && io->state.pressed['Q']) {
+            if ((game.paused() || game.finished()) && io->state.pressed['Q']) {
                 io = nullptr;
                 return;
             }
-            map.tick(io->state);
+            game.tick(io->state);
             acc -= step;
         }
-        audio.play(map);
-        map.draw(r);
+        audio.play(game);
+        game.draw(r);
     }
 }
 } // namespace dot
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
     using namespace dot;
     bool test = wcsstr(args, L"--verify") != nullptr;
+    bool skip = wcsstr(args, L"--stage1") != nullptr;
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int code = 0;
@@ -192,10 +229,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
         if (!win)
             throw std::runtime_error("Window");
         ImmAssociateContext(win, nullptr);
-        if (test)
+        if (test && skip)
+            stage1::verify(win, wcsstr(args, L"--shots") != nullptr);
+        else if (test)
             verifyMap(win);
         else
-            run(win);
+            run(win, skip);
         io = nullptr;
         if (IsWindow(win))
             DestroyWindow(win);

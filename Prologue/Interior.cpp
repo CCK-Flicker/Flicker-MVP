@@ -64,9 +64,16 @@ void Map::geometry(Scene &s) {
         film(s);
         return;
     }
+    if (inYard()) {
+        yard(s);
+        devices(s);
+        return;
+    }
     bool service = place == Place::Service, works = place == Place::Works;
     for (auto &a : solids) {
         if (a.top() <= 0)
+            continue;
+        if ((service || works) && a.c.z == trainDoor().z)
             continue;
         if (!service && !works && a.c.z >= 34)
             continue;
@@ -112,7 +119,10 @@ void Map::geometry(Scene &s) {
         } else
             b({cx, 4.12f, cz}, {w, .24f, d}, coal);
         for (float z = r.z1; z < r.z2; z += 1) {
-            float gap = span && z >= 51 && z < 61 ? (ready() ? pair[0].ratio() : 1) : 0;
+            float gap = span && z >= 51 && z < 61 ? (segment == 6 && complete  ? 0
+                                                     : segment == 6 && ready() ? pair[0].ratio()
+                                                                               : 1)
+                                                  : 0;
             float drop = gap * (1.1f + fabsf(sinf(z)) * 1.4f);
             b({cx, -.112f - drop, z + .5f}, {w, .22f, .986f}, span ? steel : 0x555e5d);
             if (span)
@@ -215,13 +225,7 @@ void Map::geometry(Scene &s) {
             b({.6f, 2.42f + lift * .88f, 42}, {2.18f, 1.22f, 2.1f}, rust);
             b({4, 1.75f + lift * 4, 46.88f}, {7, 3.58f, .24f}, steel);
         }
-        for (float a : {-1.f, 1.f}) {
-            b({4 + a * 1.12f, 1.26f, 67.24f}, {.29f, .25f, .088f}, white, .83f);
-            b({4 + a * .67f, 1.85f, 67.12f}, {.06f, 1.27f, .18f}, steel);
-        }
-        b({4, 1.5f, 68}, {3, 3.45f, 1.24f}, green);
-        b({4, 1.87f, 67.31f}, {2.74f, 1.31f, .24f}, coal);
-        s.label({4, 2.18f, 67.05f}, L"정제동  /  급행", white, .19f);
+        platform(s);
     } else if (works) {
         for (int i = 0; i < 5; i++)
             for (float side : {-1.f, 1.f}) {
@@ -246,23 +250,19 @@ void Map::geometry(Scene &s) {
             s.rod({side * 2.91f, 2.52f, 8.74f}, {side * 1.79f, 2.52f, 8.74f}, .18f, steel);
             s.rod({side * 1.79f, 2.52f, 8.74f}, {side * 1.79f, 0, 8.74f}, .18f, steel);
         }
-        for (float a : {-1.f, 1.f}) {
-            b({2 + a * .875f, 1.45f, 25.61f}, {1.73f, 2.9f, .24f}, green);
-            b({2 + a * .875f, 1.84f, 25.46f}, {1.12f, .92f, .13f}, coal);
-            b({2 + a * .875f, 1.84f, 25.37f}, {.89f, .69f, .04f}, 0x556b73, .47f);
-            b({2 + a * 1.83f, 1.45f, 25.58f}, {.14f, 2.9f, .32f}, steel);
-        }
-        b({2, 3.1f, 25.43f}, {3.84f, .53f, .33f}, coal);
-        s.label({2, 3.08f, 25.18f}, L"거주동 순환선  →", white, .232f);
+        platform(s);
         s.label({-6, 2.38f, 18.5f}, L"승강장  →", white, .241f);
     } else
         archive(s);
+    devices(s);
+}
+void Map::devices(Scene &s) {
     if (ready()) {
-        for (int i : {0, 1}) {
+        for (int i = 0; i < int(pair.size()); ++i) {
             V p = pair[i].base.c;
             float k = seat() ? .46f : 1;
             s.tag = tx.past == i ? 1.f : tx.future == i ? 2.f : 0.f;
-            int col = i ? amber : cyan;
+            int col = complete ? white : i ? amber : cyan;
             s.rod(p - V{0, .79f * k, 0}, p + V{0, .79f * k, 0}, .47f * k, coal);
             s.rod({p.x, 0, p.z}, p - V{0, .77f * k, 0}, .15f * k, steel);
             ring(s, {p.x, .055f, p.z}, .29f * k, .053f, coal, 0, 16);
@@ -272,11 +272,18 @@ void Map::geometry(Scene &s) {
                       j < 10 * pair[i].ratio() ? .81f : .08f);
             }
             for (float dy : {-.74f, .69f})
-                ring(s, p + V{0, k * dy, 0}, .48f * k, .055f * k, steel, 0, 16);
+                ring(s, p + V{0, k * dy, 0}, .48f * k, .055f * k, inYard() ? col : steel,
+                     inYard() ? .72f : 0, 16);
             s.tag = 0;
-            s.label(p + V{0, k * 1.06f, 0}, pair[i].name, col, k * .16f);
+            Str name = pair[i].name;
+            if (inYard())
+                name += L"   " + num(pair[i].ms / 1000) +
+                        (i == 1   ? L" / 2초"
+                         : i == 2 ? L" / 3초"
+                                  : L"초");
+            s.label(p + V{0, k * 1.06f, 0}, name, col, k * .16f);
             int delta = tx.active() ? 0 : tx.limit(pair);
-            if (delta) {
+            if (delta && (tx.past == i || tx.future == i)) {
                 s.pass = Ghost;
                 s.alpha = .44f;
                 float q = (pair[i].ms + (tx.past == i ? -delta : delta)) / 5000.f;
@@ -291,15 +298,15 @@ void Map::geometry(Scene &s) {
                 float f = j / 60.f;
                 V q = mix(a, bp, f) + V{0, sinf(pi * f) * (seat() ? .24f : .77f), 0};
                 s.rod(last, q, tx.active() ? .028f : .014f,
-                      fmodf(f + 1 - fmodf(t, 1.f), 1.f) < .09f ? white
-                      : f < .5f                                ? cyan
-                                                               : amber,
+                      fmodf(f + 1 - fmodf(time, 1.f), 1.f) < .09f ? white
+                      : f < .5f                                   ? cyan
+                                                                  : amber,
                       1);
                 last = q;
             }
         }
     }
-    if (tool && !seat() && !(place == Place::Ward && cam.eye.z > 20)) {
+    if (tool && !boarding && !seat() && !(place == Place::Ward && cam.eye.z > 20)) {
         s.pass = Device;
         Game state;
         state.tx = tx;

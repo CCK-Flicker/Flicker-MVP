@@ -20,8 +20,9 @@ set_tests_properties(native_journey window_loop directx_frames PROPERTIES TIMEOU
 
 enable_language(RC)
 add_executable(AtlasPrologue WIN32
+    Stage1/Room.cpp Stage1/RoomScene.cpp Stage1/Overlay.cpp Stage1/Verify.cpp
     Prologue/Main.cpp Prologue/Map.cpp Prologue/Interior.cpp Prologue/Rail.cpp
-    Prologue/Display.cpp Prologue/Review.cpp Prologue/Art.rc
+    Prologue/Display.cpp Prologue/Review.cpp Prologue/Yard.cpp Prologue/Art.rc
     native/Input.cpp native/Game.cpp native/Stages.cpp native/Physics.cpp native/Transfer.cpp
     native/Renderer.cpp native/Scene.cpp native/Hud.cpp)
 target_include_directories(AtlasPrologue PRIVATE Prologue)
@@ -32,3 +33,6 @@ set_property(TARGET AtlasPrologue PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<
 target_link_libraries(AtlasPrologue PRIVATE d3d11 dxgi d3dcompiler d2d1 dwrite winmm shell32 imm32)
 add_test(NAME prologue_walk COMMAND AtlasPrologue --verify)
 set_tests_properties(prologue_walk PROPERTIES TIMEOUT 120)
+
+add_test(NAME stage1_walk COMMAND AtlasPrologue --verify --stage1 --shots)
+set_tests_properties(stage1_walk PROPERTIES TIMEOUT 120)

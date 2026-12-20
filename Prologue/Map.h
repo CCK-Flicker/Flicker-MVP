@@ -2,7 +2,7 @@
 #include "../native/Renderer.h"
 #include "../native/Input.h"
 namespace dot {
-enum class Place { Service, Rail, Works, Parallel, Ward, Chamber, Recall, Title };
+enum class Place { Service, Rail, Works, Parallel, Yard, Ward, Chamber, Recall, Title };
 struct Sector {
     const wchar_t *name;
     float x1, z1, x2, z2;
@@ -17,12 +17,27 @@ struct Map {
     std::vector<Object> pair;
     Transfer tx;
     float time = 0, elapsed = 0, fade = 0;
+    float boarding = 0, opening = 0;
+    Camera approach;
     int segment = 0;
     bool tool = false, paused = false, chart = false, quiet = false, complete = false, terminal = false;
     bool train() const { return place == Place::Rail || place == Place::Parallel; }
     bool seat() const { return place == Place::Chamber; }
     bool final() const { return place == Place::Recall || place == Place::Title; }
-    bool ready() const { return pair.size() == 2; }
+    bool ready() const { return pair.size() >= 2; }
+    bool inYard() const { return place == Place::Yard; }
+    V trainDoor() const { return place == Place::Service ? V{4, 0, 67.25f} : V{2, 0, 25.5f}; }
+    bool canBoard() const {
+        V delta = player.p - trainDoor();
+        return complete && fabsf(delta.x) < 1.5f && delta.length() < 3;
+    }
+    float rideEnd() const { return place == Place::Rail ? 28.f : 16.f; }
+    float travel(float t) const;
+    void platform(Scene &);
+    void yardLayout();
+    void yard(Scene &);
+    void yardGates();
+    void devices(Scene &);
     V next() const;
     Str hint() const;
     Str line() const;

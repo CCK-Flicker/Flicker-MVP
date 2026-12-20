@@ -62,6 +62,9 @@ void Renderer::init(HWND hwnd, bool software) {
                                   &fullscreen));
     check(dev->CreatePixelShader(postCode->GetBufferPointer(), postCode->GetBufferSize(), nullptr,
                                  &finish));
+    auto bright = compile("extractLight", "ps_5_0");
+    check(dev->CreatePixelShader(bright->GetBufferPointer(), bright->GetBufferSize(), nullptr,
+                                 &extractLight));
     D3D11_INPUT_ELEMENT_DESC fields[7] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0}};
@@ -162,6 +165,7 @@ void Renderer::init(HWND hwnd, bool software) {
     check(dev->CreateSamplerState(&ss, &sampler));
     ss.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
     ss.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+    ss.MaxLOD = D3D11_FLOAT32_MAX;
     check(dev->CreateSamplerState(&ss, &linear));
     resize();
 }
@@ -177,6 +181,8 @@ void Renderer::resize() {
     brush.Reset();
     image.Reset();
     buffer.Reset();
+    bloom.Reset();
+    bloomTarget.Reset();
     w = r.right;
     h = r.bottom;
     sx = w / 1280.f;
@@ -200,12 +206,22 @@ void Renderer::resize() {
     check(dev->CreateTexture2D(&td, nullptr, &hdr));
     check(dev->CreateRenderTargetView(hdr.Get(), nullptr, &buffer));
     check(dev->CreateShaderResourceView(hdr.Get(), nullptr, &image));
+    // Extract highlights at quarter resolution. Only the top mip is drawn to.
+    td.Width = (w + 3) / 4;
+    td.Height = (h + 3) / 4;
+    td.MipLevels = 0;
+    td.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+    ComPtr<ID3D11Texture2D> light;
+    check(dev->CreateTexture2D(&td, nullptr, &light));
+    check(dev->CreateRenderTargetView(light.Get(), nullptr, &bloomTarget));
+    check(dev->CreateShaderResourceView(light.Get(), nullptr, &bloom));
     ComPtr<IDXGISurface> dx;
     check(surface.As(&dx));
     auto prop = D2D1::RenderTargetProperties(
         D2D1_RENDER_TARGET_TYPE_DEFAULT,
         D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE), 96, 96);
     check(factory->CreateDxgiSurfaceRenderTarget(dx.Get(), prop, &canvas));
+    canvas->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
     check(canvas->CreateSolidColorBrush(D2D1::ColorF(0xffffff), &brush));
 }
 void Renderer::draw(const Game &g, const wchar_t *capture) {
@@ -253,8 +269,9 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     float aspect = float(w) / h;
     bool outside = palette == 2;
     V up{0, 1, 0};
+    float span = palette >= 8 ? 11.f : 39.f;
     auto sun = XMMatrixLookAtLH(vec(focus + V{14, 27, -14}), vec(focus), vec(up)) *
-               XMMatrixOrthographicLH(39, 39, .1f, 86);
+               XMMatrixOrthographicLH(span, span, .1f, 86);
     auto proj = XMMatrixLookToLH(vec(camera.eye), vec(camera.forward()), vec(up)) *
                 XMMatrixPerspectiveFovLH(camera.fov * pi / 180, aspect, .035f, 120);
     Params p{};
@@ -303,12 +320,23 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     c->ClearDepthStencilView(depth.Get(), D3D11_CLEAR_DEPTH, 1, 0);
     p.eye.x = p.eye.y = p.eye.z = 0;
     batch(Device, XMMatrixPerspectiveFovLH(.96f, aspect, .01f, 4));
-    c->OMSetRenderTargets(1, color.GetAddressOf(), nullptr);
+    c->OMSetRenderTargets(1, bloomTarget.GetAddressOf(), nullptr);
+    port.Width = float((w + 3) / 4);
+    port.Height = float((h + 3) / 4);
+    c->RSSetViewports(1, &port);
     c->IASetInputLayout(nullptr);
     c->VSSetShader(fullscreen.Get(), nullptr, 0);
-    c->PSSetShader(finish.Get(), nullptr, 0);
+    c->PSSetShader(extractLight.Get(), nullptr, 0);
     c->PSSetSamplers(1, 1, linear.GetAddressOf());
     c->PSSetShaderResources(1, 1, image.GetAddressOf());
+    c->Draw(3, 0);
+    c->OMSetRenderTargets(1, color.GetAddressOf(), nullptr);
+    c->GenerateMips(bloom.Get());
+    port.Width = float(w);
+    port.Height = float(h);
+    c->RSSetViewports(1, &port);
+    c->PSSetShader(finish.Get(), nullptr, 0);
+    c->PSSetShaderResources(7, 1, bloom.GetAddressOf());
     c->Draw(3, 0);
     c->OMSetRenderTargets(0, nullptr, nullptr);
     canvas->BeginDraw();
