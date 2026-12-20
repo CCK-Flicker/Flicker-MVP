@@ -272,7 +272,7 @@ float4 PS(Out b):SV_TARGET{
   // When the mains are off even emissive strips, frost, and floor reflections
   // are dark. Only the recessed bulb reaches the cut leads below it.
   float3 local=(p-workLight.xyz+float3(0,.43,-.20))*float3(1.15,1.04,1.45);
-  float cone=1-smoothstep(.38,.96,length(local));
+  float cone=(1-smoothstep(.38,.96,length(local)))*smoothstep(-.6,-.43,local.y);
   float3 emergency=base*rough*float3(1,.87,.71)*(.29+.26*diffuse)+warm*shine*.12;
   emergency=lerp(emergency,base*.83,b.extra.x)*cone;
   c=lerp(emergency,lerp(lit,base*1.74,b.extra.x),mains);

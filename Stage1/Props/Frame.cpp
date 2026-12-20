@@ -8,7 +8,7 @@ void message(Scene &s, float reveal) {
     struct Point { float x, y; };
     float x = -.391f, y = .112f;
     int stroke = 0;
-    auto ink = [&](Point q) { return V{x + .0134f * q.x, y - .017f * q.y, .009f}; };
+    auto ink = [&](Point q) { return V{x + .0134f * q.x, y - .017f * q.y, .0195f}; };
     auto brush = [&](std::initializer_list<Point> points) {
         V p = ink(*points.begin());
         for (auto it = points.begin() + 1; it != points.end(); ++it) {
@@ -19,8 +19,8 @@ void message(Scene &s, float reveal) {
                 q.x += .0016f * sinf(stroke * .82f);
                 if (q.x < reveal) {
                     s.rod(p, q, w, 0x821811);
-                    s.ball(q, {2 * w, 2 * w, .009f}, 0x821811);
-                    s.rod(p - V{.002f, 0, .005f}, q - V{.002f, 0, .005f}, .0022f, 0x5c100c);
+                    s.ball(q, {2 * w, 2 * w, .003f}, 0x821811);
+                    s.rod(p - V{.002f, 0, .004f}, q - V{.002f, 0, .004f}, .0022f, 0x5c100c);
                 }
                 p = q;
             }
@@ -79,7 +79,7 @@ void message(Scene &s, float reveal) {
     drip({8.1f,10.3f}, .048f);
     for (float u : {10.4f, 12.4f})
         if (ink({u, 9.4f}).x < reveal)
-            s.ball(ink({u, 9.4f}), {.016f, .019f, .009f}, 0x81100d);
+            s.ball(ink({u, 9.4f}), {.016f, .019f, .005f}, 0x81100d);
 }
 void draw(Scene &s, const Room &m) {
     float t = m.progress(S1_Frame);

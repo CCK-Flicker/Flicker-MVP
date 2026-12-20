@@ -99,7 +99,8 @@ static void stationery(Scene &s) {
 }
 void workstation(Scene &s, const Room &m, float light) {
     desk(s, drawerTravel(m));
-    noticeBoard(s);
+    // Leave clearance for the intake grille on the return wall.
+    s.at({.38f, 0, 0}, noticeBoard);
     readingLamp(s, light);
     archives(s);
     stationery(s);

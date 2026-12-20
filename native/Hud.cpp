@@ -202,8 +202,10 @@ void Renderer::hud(const Game &g) {
             else
                 s += L"    " + num(o.ms / 1000) + L" / " + num(o.maxMs / 1000) +
                      (o.hours() ? L"시간" : L"초");
-            rect(662, 379, 276, 40, ink, .89f);
-            text(676, 387, 16, s, g.enabled(id) || o.control() ? ivory : orange, true);
+            // Leave the line of fire from the lower-right muzzle unobstructed.
+            float left = g.tutorial ? 342.f : 662.f;
+            rect(left, 379, 276, 40, ink, .89f);
+            text(left + 14, 387, 16, s, g.enabled(id) || o.control() ? ivory : orange, true);
         }
         if (g.tool && !bridgeReady) {
             rect(32, 507, 355, 161, ink, .9f);

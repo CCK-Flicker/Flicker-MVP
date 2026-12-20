@@ -147,6 +147,7 @@ void verify(HWND window, bool shots) {
     shot(L"stage2-start.png");
     face(m.layout.item(S1_Wire).center);
     walk('W', 42);
+    face(m.layout.item(S1_Wire).point({0, -.14f, -.16f}));
     shot(L"stage2-wire-close.png");
     key('R');
     pick(S1_Wire, true);
@@ -218,6 +219,7 @@ void verify(HWND window, bool shots) {
     key('E');
     require(m.state == Pair3Completed && !m.door, "missing card");
     aim(S1_EmployeeCard);
+    frame(140); // Let the reader's previous status clear before photographing the repaired card.
     shot(L"stage2-restored.png");
     key('E');
     key('E');
