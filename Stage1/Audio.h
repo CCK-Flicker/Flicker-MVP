@@ -26,9 +26,9 @@ struct Audio {
             float tone = sin(w * (330 + id * 42)) * expf(-9 * t);
             if (!id)
                 tone = .06f * sinf(w * 56) + .025f * sinf(w * 57);
-            if (id == Pair2Completed || id == CardTagged)
+            if (id == BatteryDrained || id == CardTagged)
                 tone += sinf(w * 123) * expf(-45 * fmodf(t, .135f)) * expf(-5 * t);
-            if (id == Pair3Completed)
+            if (id == IceMelted)
                 tone += sinf(w * (1100 - 750 * t)) * expf(-7 * t);
             data[i + 22] = short(5200 * tone);
         }

@@ -14,6 +14,7 @@ void Scene::clear() {
     cellLights = {};
     workLight = {};
     deskLight = {};
+    vision = {1, 0, 0, 0};
 }
 static F4 f4(V p, float w = 0) {
     return {p.x, p.y, p.z, w};

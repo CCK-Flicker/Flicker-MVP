@@ -47,6 +47,7 @@ struct Scene {
     // xyz = world position, w = signed charge (past / future).
     std::array<F4, 3> cellLights{};
     V workLight{}, deskLight{};
+    F4 vision{1, 0, 0, 0}; // lid aperture, hunger, camera roll (radians), reserved
     Pass pass = Opaque;
     int tint = 0;
     float alpha = 1, tag = 0;

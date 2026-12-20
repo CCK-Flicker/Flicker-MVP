@@ -63,9 +63,15 @@ void verify(HWND window, bool shots) {
     require(training.available() == 5000, "bridge -> sapling");
     training.cam.yaw = 0;
     training.cam.pitch = -.15f;
-    in.pressed['F'] = true;
-    game.tick(in);
+    in.pressed['F'] = in.held['F'] = true;
+    advance(23);
+    in.held['F'] = false;
+    int left = training.time(Bridge);
     advance(100);
+    require(left > 0 && left < 5000 && training.time(Bridge) == left, "tutorial release");
+    in.pressed['F'] = in.held['F'] = true;
+    advance(100);
+    in.held['F'] = false;
     require(training.solved() && training.time(Bridge) == 0 && training.time(Plant) == 5000,
             "restored bridge and grown tree");
     if (shots)
@@ -112,22 +118,48 @@ void verify(HWND window, bool shots) {
     auto execute = [&](Event result) {
         require(m.valid(), "pair invalid");
         Target a = m.past, b = m.future;
+        in.held['F'] = true;
         key('F');
-        frame(58);
-        in.left = true;
-        in.pressed['E'] = true;
-        key('F');
+        frame(59);
         require(m.progress(a) == .5f && m.progress(b) == .5f && m.valid(), "concurrent animation");
-        if (result == Pair1Completed)
+        if (result == PowerRestored)
             shot(L"stage1-transfer.png");
+        in.held['F'] = false;
+        frame(90);
+        require(!m.flowing && m.progress(a) == .5f && m.progress(b) == .5f, "continued after release");
+        in.held['F'] = true;
         frame(60);
-        require(m.state == result && m.progress(a) == 1 && m.progress(b) == 1 && !m.transfer, "commit");
+        in.held['F'] = false;
+        require(m.state == result && m.progress(a) == 1 && m.progress(b) == 1 && !m.flowing, "commit");
     };
     auto walk = [&](int keyCode, int ticks) {
         in.held[keyCode] = true;
         frame(ticks);
         in.held[keyCode] = false;
         frame(10);
+    };
+    frame(40);
+    shot(L"stage1-waking.png");
+    frame(64);
+    shot(L"stage1-rising.png");
+    frame(Room::rise - 104);
+    require(m.awake() && m.dialogue(), "missing waking line");
+    shot(L"stage1-start.png");
+    key(VK_TAB);
+    require(!game.capture(), "release pointer for Help");
+    in.x = 83;
+    in.y = 45;
+    in.left = true;
+    frame();
+    require(m.help.open && !m.shot.ticks && m.past == None, "help click leaked to time gun");
+    shot(L"stage1-help.png");
+    key(VK_ESCAPE);
+    require(game.capture() && !m.help.open && !m.paused, "close help");
+    auto restart = [&] {
+        key('R');
+        require(!m.awake(), "restart should replay rise");
+        key(VK_SPACE);
+        require(m.awake(), "skip rise");
     };
     // Feed both input paths through diagonal movement, then keep looking
     // after collision stops forward movement.
@@ -161,38 +193,39 @@ void verify(HWND window, bool shots) {
     float stopped = m.body.p.z;
     turn(false);
     require(stopped > 1 && m.body.p.z == stopped, "look at workbench collision");
-    key('R');
-    shot(L"stage1-start.png");
+    restart();
     face(m.layout.item(S1_Wire).center);
     walk('W', 42);
     face(m.layout.item(S1_Wire).point({0, -.14f, -.16f}));
     shot(L"stage1-wire-close.png");
-    key('R');
+    restart();
     pick(S1_Wire, true);
     shot(L"stage1-blue.png");
     frame(BeamShot::duration);
     require(!m.shot.ticks && m.past == S1_Wire, "selection outlasts beam");
     shot(L"stage1-marked.png");
     key('F');
-    require(!m.transfer, "single target");
+    require(!m.flowing, "single target");
     pick(S1_Wire, false);
     require(m.past == None, "same target");
     shot(L"stage1-orange.png");
     pick(S1_Tomato, true);
     key('F');
-    require(!m.transfer, "wrong way");
+    require(!m.flowing, "wrong way");
     key(VK_ESCAPE);
     require(m.past == None && m.future == None, "cancel");
     pick(S1_Tomato, false);
     pick(S1_Wire, true);
+    in.held['F'] = true;
     key('F');
     frame(50);
-    key('R');
-    require(!m.transfer && !m.valid() && m.progress(S1_Wire) == 0, "reset during transfer");
+    in.held['F'] = false;
+    restart();
+    require(!m.flowing && !m.valid() && m.progress(S1_Wire) == 0, "reset during transfer");
     pick(S1_Wire, true);
     pick(S1_Tomato, false);
     shot(L"stage1-tomato.png");
-    execute(Pair1Completed);
+    execute(PowerRestored);
     frame(36);
     aim(S1_Tomato);
     shot(L"stage1-light.png");
@@ -209,7 +242,7 @@ void verify(HWND window, bool shots) {
     require(m.drawer == 0, "locked");
     require(m.past == S1_Frame, "selection lost crossing the room");
     pick(S1_DrawerBattery, false);
-    execute(Pair2Completed);
+    execute(BatteryDrained);
     aim(S1_Frame);
     key('E');
     require(m.inspecting, "observe");
@@ -233,9 +266,9 @@ void verify(HWND window, bool shots) {
     require(m.state == DrawerOpened, "frozen");
     pick(S1_DoorIce, false);
     shot(L"stage1-ice.png");
-    execute(Pair3Completed);
+    execute(IceMelted);
     key('E');
-    require(m.state == Pair3Completed && !m.door, "missing card");
+    require(m.state == IceMelted && !m.door, "missing card");
     aim(S1_EmployeeCard);
     frame(140); // Let the reader's previous status clear before photographing the repaired card.
     shot(L"stage1-restored.png");
@@ -257,7 +290,7 @@ void verify(HWND window, bool shots) {
     walk('W', 65);
     frame(180);
     require(completions == 1 && m.state == Stage1Completed, "exit crossing");
-    require(!game.capture() && game.finished(), "release mouse after stage 2");
+    require(!game.capture() && game.finished(), "release mouse after stage 1");
     key('R');
     require(m.state == Wake && !m.door && !m.drawer && !m.inspecting && m.walls.size() == Room{}.walls.size(),
             "reset");

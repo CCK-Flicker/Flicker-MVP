@@ -3,7 +3,7 @@ namespace dot::stage1 {
 namespace {
 
 void draw(Scene &s, const Room &m) {
-    if (m.state < DrawerOpened || m.state >= CardCollected)
+    if (m.drawer < Room::slide || m.hasCard)
         return;
     // Dark felt under the badge keeps the torn edges legible from above.
     float selected = s.tag;
@@ -72,13 +72,13 @@ void draw(Scene &s, const Room &m) {
     }
 }
 void use(Room &m) {
-    if (m.state == DrawerOpened)
+    if (!m.ready(S1_EmployeeCard))
         m.say(L"두 조각으로 부러져 있다.");
-    else if (m.state == Pair3Completed)
+    else
         m.commit(CardCollected);
 }
 bool canAim(const Room &m) {
-    return m.state >= DrawerOpened && m.state < CardCollected;
+    return m.drawer == Room::slide && !m.hasCard;
 }
 } // namespace
 const Prop props::card{S1_EmployeeCard, L"사원증", {1.14f, .30f, .68f}, draw, use, canAim};

@@ -252,7 +252,27 @@ void Game::end(int e) {
     save.done |= 1 << 10;
     dirty = true;
 }
+bool Help::handle(const Input &in, bool paused) {
+    // The FPS camera normally keeps the pointer centered. Tab releases it.
+    hover = (cursor || paused) && in.x >= 28 && in.x <= 196 && in.y >= 24 && in.y <= 68;
+    if (in.pressed['H'] || (hover && in.left)) {
+        cursor = open = !open;
+        return true;
+    }
+    if (!paused && in.pressed[VK_TAB]) {
+        cursor = !cursor;
+        open = false;
+        return true;
+    }
+    if (cursor && (in.pressed[VK_ESCAPE] || in.left || in.right)) {
+        *this = {};
+        return true;
+    }
+    return cursor;
+}
 void Game::play(Input &in) {
+    if (tutorial && !in.pressed['R'] && help.handle(in))
+        return;
     t += step;
     if (shot.ticks > 0)
         --shot.ticks;
@@ -265,7 +285,8 @@ void Game::play(Input &in) {
             dirty = true;
     }
     if (in.pressed[VK_ESCAPE]) {
-        if (tutorial && !tx.active() && (tx.past >= 0 || tx.future >= 0)) {
+        if (tutorial && (tx.past >= 0 || tx.future >= 0)) {
+            tx.duration = 0;
             tx.cancel();
             shot = {};
             noticeTime = 0;
@@ -280,7 +301,7 @@ void Game::play(Input &in) {
         mode = Mode::Card;
         return;
     }
-    if (in.pressed[tutorial ? 'R' : 'F'] && !tx.active()) {
+    if (tutorial ? in.pressed['R'] : in.pressed['F'] && !tx.active()) {
         load(stage);
         return;
     }
@@ -297,14 +318,14 @@ void Game::play(Input &in) {
                 select(true);
             if (in.right)
                 select(false);
-            if (in.pressed['E'] || (tutorial && in.pressed['F']))
+            if (tutorial ? (in.pressed['F'] && in.held['F']) : in.pressed['E'])
                 interact();
         }
     }
     if (mode != Mode::Play)
         return;
     bool complete = false;
-    if (tx.active()) {
+    if (tx.active() && (!tutorial || in.held['F'])) {
         rewind = obj[tx.past].kind == Self;
         int ride = player.support;
         V before = ride >= 0 ? obj[ride].shape(stage).c : V{};

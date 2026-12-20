@@ -15,6 +15,12 @@ struct Input {
     float x = 0, y = 0, lookScale = 1;
     void flush();
 };
+struct Renderer;
+struct Help {
+    bool cursor = false, open = false, hover = false;
+    bool handle(const Input &in, bool paused = false);
+    void draw(Renderer &r, const Str &hint) const;
+};
 struct Frame {
     V p;
     float yaw, pitch;
@@ -33,6 +39,7 @@ struct Game {
     Cue sound = Silent;
     Camera cam;
     Player player;
+    Help help;
     Transfer tx;
     BeamShot shot;
     std::vector<Object> obj;

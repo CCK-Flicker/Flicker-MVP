@@ -37,7 +37,7 @@ add_subdirectory(Stages)
 
 add_executable(AtlasPrologue WIN32 Prologue/Main.cpp Prologue/Review.cpp Prologue/Art.rc Stage1/Verify.cpp)
 target_include_directories(AtlasPrologue PRIVATE Prologue)
-target_link_libraries(AtlasPrologue PRIVATE GameContent imm32)
+target_link_libraries(AtlasPrologue PRIVATE GameContent imm32 sapi)
 
 enable_testing()
 add_test(NAME native_journey COMMAND DepartmentOfTime --verify)

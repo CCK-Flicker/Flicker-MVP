@@ -19,7 +19,7 @@ struct Params {
     XMFLOAT4X4 vp, sun;
     F4 eye, mode, clock;
     std::array<F4, 3> cellLights;
-    F4 workLight, deskLight;
+    F4 workLight, deskLight, vision;
 };
 static XMVECTOR vec(V v) {
     return XMVectorSet(v.x, v.y, v.z, 0);
@@ -279,6 +279,8 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     float span = palette >= 8 ? 11.f : 39.f;
     auto sun = XMMatrixLookAtLH(vec(focus + V{14, 27, -14}), vec(focus), vec(up)) *
                XMMatrixOrthographicLH(span, span, .1f, 86);
+    if (float roll = scene.vision.z)
+        up = camera.up() * cosf(roll) + camera.right() * sinf(roll);
     auto proj = XMMatrixLookToLH(vec(camera.eye), vec(camera.forward()), vec(up)) *
                 XMMatrixPerspectiveFovLH(camera.fov * pi / 180, aspect, .035f, 120);
     Params p{};
@@ -288,6 +290,7 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     V dir = view.forward();
     p.clock = {seconds, dir.x, dir.y, dir.z};
     p.cellLights = scene.cellLights;
+    p.vision = scene.vision;
     p.workLight = {scene.workLight.x, scene.workLight.y, scene.workLight.z, 0};
     p.deskLight = {scene.deskLight.x, scene.deskLight.y, scene.deskLight.z, 0};
     auto batch = [&](int index, XMMATRIX matrix) {

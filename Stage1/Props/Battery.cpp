@@ -25,9 +25,9 @@ void draw(Scene &s, const Room &m) {
     }
 }
 void use(Room &m) {
-    if (m.state < Pair2Completed)
+    if (!m.ready(S1_DrawerBattery))
         m.say(L"잠겨 있다.");
-    else if (m.state == Pair2Completed)
+    else
         m.drawer = 1;
 }
 bool canAim(const Room &m) {

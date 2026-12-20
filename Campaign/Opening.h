@@ -18,12 +18,13 @@ struct Opening final : Stage {
     }
     void loseFocus() override {
         if (game.captured()) {
+            game.help = {};
             game.mode = Mode::Pause;
             game.choice = 0;
             paused = true;
         }
     }
-    bool capture() const override { return game.captured(); }
+    bool capture() const override { return game.captured() && !game.help.cursor; }
     bool finished() const override { return game.advanceRequested; }
     bool quit() const override { return game.quit; }
     int sound() const override {

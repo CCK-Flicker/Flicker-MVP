@@ -4,14 +4,15 @@
 #include "../native/Input.h"
 
 namespace dot::stage1 {
-// Each event is also the last committed checkpoint. Animations never mutate just one item.
+// Events drive one-shot cues. Prop state is independent of the order of those cues.
 enum Event {
     Wake,
-    Pair1Completed,
+    PowerRestored,
     TomatoConsumed,
-    Pair2Completed,
+    BatteryDrained,
     DrawerOpened,
-    Pair3Completed,
+    IceMelted,
+    ExchangeEnded,
     CardCollected,
     CardTagged,
     Stage1Completed
@@ -25,15 +26,27 @@ struct Room final : Stage {
     BeamShot shot;
     Target past = None, future = None;
     static constexpr int duration = 120, slide = 30, opening = 60;
-    int transfer = 0, drawer = 0, door = 0;
+    static constexpr int rise = 180;
+    // Age is conserved. Wire, frame and card start at the end of their timeline.
+    std::array<int, None> age{};
+    int wakeTicks = 0, drawer = 0, door = 0;
+    bool eaten = false, hasCard = false, flowing = false;
+    Help help;
     float time = 0, since = 0, noticeTime = 0;
     Str notice;
     bool inspecting = false;
     explicit Room(Layout plan = firstRoom());
     bool finished() const override { return state == Stage1Completed; }
     int sound() const override { return since < .5f ? int(state) : 0; }
-    Target active(bool rewind = true) const;
-    void finishTransfer();
+    bool awake() const { return wakeTicks >= rise; }
+    bool capture() const override { return !paused && !help.cursor; }
+    const wchar_t *dialogue() const override {
+        return awake() && wakeTicks < rise + 240 && !eaten ? L"으.. 여기가 어디지? 배고파.." : nullptr;
+    }
+    bool exposed(Target id) const;
+    bool ready(Target id) const;
+    void advanceTime();
+    Str hint() const;
     Target aim(float range = 3.65f, float *distance = nullptr) const;
     void fire(bool rewind);
     bool valid() const;

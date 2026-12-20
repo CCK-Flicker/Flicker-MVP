@@ -46,7 +46,7 @@ void powerBox(Scene &s, const Room &m, float t) {
         if (side > 0)
             s.box(plate - V{0, 0, .012f}, {.012f, .066f, .007f}, ivory);
     }
-    meter(s, t, m.state == Pair1Completed ? m.since : 0.f);
+    meter(s, t, m.state == PowerRestored ? m.since : 0.f);
     for (float side : {-1.f, 1.f}) {
         float x = side * .525f;
         for (float y : {-.375f, .374f})

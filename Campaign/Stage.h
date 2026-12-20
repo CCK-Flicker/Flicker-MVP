@@ -13,6 +13,7 @@ struct Stage {
     virtual bool capture() const { return !paused; }
     virtual void loseFocus() { paused = !finished(); }
     virtual bool quit() const { return false; }
+    virtual const wchar_t *dialogue() const { return nullptr; }
     virtual int sound() const { return -1; }
 };
 } // namespace dot

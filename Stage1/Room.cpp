@@ -2,6 +2,7 @@
 namespace dot::stage1 {
 Room::Room(Layout plan) : layout(std::move(plan)), walls(layout.walls) {
     layout.validate();
+    age[S1_Wire] = age[S1_Frame] = age[S1_EmployeeCard] = duration;
     body.p = layout.spawn;
     view.eye = body.p + V{0, 1.62f, 0};
     view.fov = 62;
@@ -14,7 +15,7 @@ Target Room::aim(float closest, float *distance) const {
             closest = std::min(closest, wall.intersect(view.eye, ray));
     Target result = None;
     for (auto &slot : layout.props) {
-        if (slot.prop->canAim && !slot.prop->canAim(*this))
+        if (!exposed(slot.prop->id))
             continue;
         float d = slot.hit().intersect(view.eye, ray);
         if (d < closest) {
@@ -39,13 +40,18 @@ void Room::say(Str s) {
 }
 void Room::commit(Event event) {
     state = event;
+    flowing = false;
+    if (event == TomatoConsumed)
+        eaten = true;
+    if (event == CardCollected)
+        hasCard = true;
     shot = {};
     since = 0;
     past = future = None;
     noticeTime = 0;
 }
 void Room::interact(Target id) {
-    if (id != None)
+    if (exposed(id))
         if (auto use = layout.item(id).prop->use)
             use(*this);
 }
@@ -56,14 +62,17 @@ void Room::tick(Input &in) {
         *this = Room{layout};
         return;
     }
-    if (state == Stage1Completed)
+    flowing = false;
+    if (finished())
+        return;
+    if (awake() && !inspecting && help.handle(key, paused))
         return;
     if (key.pressed[VK_ESCAPE]) {
         if (paused)
             paused = false;
         else if (inspecting)
             inspecting = false;
-        else if (!transfer && (past != None || future != None)) {
+        else if (past != None || future != None) {
             past = future = None;
             shot = {};
             noticeTime = 0;
@@ -73,6 +82,13 @@ void Room::tick(Input &in) {
     }
     if (paused || inspecting)
         return;
+    if (wakeTicks < rise + 240)
+        ++wakeTicks;
+    if (!awake()) {
+        if (key.pressed[VK_SPACE])
+            wakeTicks = rise;
+        return;
+    }
     if (shot.ticks > 0)
         --shot.ticks;
     time += step;
@@ -91,11 +107,6 @@ void Room::tick(Input &in) {
             commit(Stage1Completed);
         return;
     }
-    if (transfer) {
-        if (++transfer == duration)
-            finishTransfer();
-        return;
-    }
     if (drawer && drawer < slide) {
         if (++drawer == slide)
             commit(DrawerOpened);
@@ -103,12 +114,10 @@ void Room::tick(Input &in) {
     }
     if (key.left != key.right)
         fire(key.left);
-    if (key.pressed['F']) {
-        if (valid()) {
-            transfer = 1;
-            noticeTime = 0;
-        } else if (past != None || future != None)
-            say(L"전송 불가");
+    if (key.held['F'] && valid()) {
+        advanceTime();
+    } else if (key.pressed['F'] && !valid() && (past != None || future != None)) {
+        say(L"이 방향으로는 시간을 보낼 수 없다.");
     } else if (key.pressed['E']) {
         Target target = aim();
         if (target != None)

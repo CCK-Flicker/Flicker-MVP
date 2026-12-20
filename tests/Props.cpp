@@ -5,6 +5,62 @@
 namespace dot::tests {
 using namespace stage1;
 namespace {
+void freeOrder() {
+    Room m;
+    Input in;
+    m.wakeTicks = Room::rise;
+    auto send = [&](Target a, Target b, int ticks = Room::duration) {
+        m.select(b, false);
+        m.select(a, true);
+        check(m.valid(), "unavailable free transfer");
+        in.held['F'] = true;
+        for (int i = 0; i < ticks; ++i) {
+            m.tick(in);
+            int total = 0;
+            for (auto value : m.age) {
+                check(value >= 0 && value <= Room::duration, "timeline overflow");
+                total += value;
+            }
+            check(total == 3 * Room::duration, "lost time");
+        }
+        in.held['F'] = false;
+    };
+    m.select(S1_EmployeeCard, true);
+    check(m.past == None, "marked card inside closed drawer");
+    send(S1_Frame, S1_DoorIce, 1);
+    auto ages = m.age;
+    for (int i = 0; i < 200; ++i)
+        m.tick(in);
+    check(ages == m.age && m.valid() && !m.flowing, "tap did not pause");
+    send(S1_Wire, S1_Tomato, 17);
+    send(S1_Frame, S1_DoorIce, Room::duration - 1);
+    check(m.ready(S1_Frame) && !m.ready(S1_Wire) && !m.eaten, "frame first");
+    send(S1_Wire, S1_Tomato, Room::duration - 17);
+    m.interact(S1_Tomato);
+    check(m.hint().find(L"얼음") != Str::npos, "help missed recovery after spending both sources");
+    send(S1_DoorIce, S1_DrawerBattery);
+    m.interact(S1_DrawerBattery);
+    for (int i = 0; i < Room::slide; ++i)
+        m.tick(in);
+    send(S1_EmployeeCard, S1_DoorIce);
+    m.interact(S1_EmployeeCard);
+    m.interact(S1_DoorIce);
+    check(m.state == CardTagged, "cross-pair route blocked");
+    in.pressed['R'] = true;
+    m.tick(in);
+    check(!m.eaten && !m.hasCard && !m.awake() && !m.drawer && m.age == Room{}.age, "restart");
+    m.wakeTicks = Room::rise;
+    send(S1_Wire, S1_DrawerBattery);
+    m.interact(S1_DrawerBattery);
+    for (int i = 0; i < Room::slide; ++i)
+        m.tick(in);
+    send(S1_EmployeeCard, S1_Tomato);
+    m.interact(S1_EmployeeCard);
+    send(S1_Frame, S1_DoorIce);
+    check(m.hasCard && !m.eaten && m.ready(S1_Wire), "pickup lost on later exchange");
+    m.interact(S1_DoorIce);
+    check(m.state == CardTagged, "hunger blocked free order");
+}
 void timeGunAndIce() {
     Room m;
     Scene s;
@@ -15,12 +71,20 @@ void timeGunAndIce() {
                     return true;
         return false;
     };
+    Input in;
     m.compose(s, 0);
+    check(s.data[Device][Cylinder].empty() && !m.dialogue(), "gun or speech before waking");
+    in.left = in.held['F'] = true;
+    for (int i = 0; i < Room::rise; ++i)
+        m.tick(in);
+    in.held['F'] = false;
+    check(!m.shot.ticks && m.dialogue() && Str(m.dialogue()) == L"으.. 여기가 어디지? 배고파..", "wake line");
+    m.compose(s, 0);
+    check(s.vision.y > 0, "no hunger effect");
     check(!marked(1) && !marked(2), "puzzle directions visible before a shot");
     check(!s.data[Device][Cylinder].empty(), "missing first-person gun");
     const V lamp = m.layout.desk + turnY({.36f, 1.702f, .287f}, m.layout.deskTurns);
     check((s.deskLight - lamp).length() < .0001f, "desk light did not turn with the lamp");
-    Input in;
     auto shoot = [&](V point, bool past) {
         m.view.look(point);
         in.left = past;
@@ -36,9 +100,10 @@ void timeGunAndIce() {
     check(m.future == S1_Wire && marked(2) && marked(1), "wrong pair must still be visible");
     check((s.deskLight - lamp).length() < .0001f && s.cellLights[0].w < 0 && s.cellLights[1].w > 0,
           "selection overwrote the reading lamp");
-    in.pressed['F'] = true;
+    in.held['F'] = in.pressed['F'] = true;
     m.tick(in);
-    check(m.state == Wake && !m.transfer, "wrong pair changed room");
+    in.held['F'] = false;
+    check(m.state == Wake && !m.flowing, "wrong pair changed room");
     in.pressed[VK_ESCAPE] = true;
     m.tick(in);
     m.compose(s, 0);
@@ -59,16 +124,23 @@ void timeGunAndIce() {
     for (int frame = 0; frame < 97; ++frame)
         m.tick(in);
     check(frozen() == before, "idle time moved frozen water");
+    m.drawer = Room::slide;
     m.commit(DrawerOpened);
     m.select(S1_EmployeeCard, true);
     m.select(S1_DoorIce, false);
-    in.pressed['F'] = true;
+    in.held['F'] = in.pressed['F'] = true;
     m.tick(in);
     check(frozen() != before, "ice did not respond to transfer");
+    in.held['F'] = false;
+    const auto stopped = frozen();
+    for (int i = 0; i < 90; ++i)
+        m.tick(in);
+    check(frozen() == stopped, "melt continued after release");
 }
 } // namespace
 
 void stage1Props() {
+    freeOrder();
     timeGunAndIce();
     Layout plan = firstRoom();
     std::reverse(plan.props.begin(), plan.props.end());
@@ -102,13 +174,17 @@ void stage1Props() {
     m.select(S1_Tomato, false);
     m.select(S1_Wire, true);
     check(m.valid(), "pair depends on array order");
-    m.finishTransfer();
+    Input in;
+    m.wakeTicks = Room::rise;
+    in.held['F'] = true;
+    for (int i = 0; i < Room::duration; ++i)
+        m.tick(in);
+    in.held['F'] = false;
     m.interact(S1_Tomato);
-    check(m.state == TomatoConsumed && m.active() == S1_Frame && m.active(false) == S1_DrawerBattery,
-          "prop action or pair order");
+    m.compose(moved, 1);
+    check(m.eaten && !moved.vision.y && !moved.vision.z && !m.dialogue(), "hunger after eating");
     m.commit(CardTagged);
     const size_t before = m.walls.size();
-    Input in;
     for (int i = 0; i < Room::opening; i++)
         m.tick(in);
     check(m.walls.size() + 1 == before &&

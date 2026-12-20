@@ -51,7 +51,7 @@ void draw(Scene &s, const Room &m) {
                   j ? 0x477333 : 0x628532, 0, finish::foliage);
         }
     }
-    if (m.state <= Pair1Completed)
+    if (!m.eaten)
         for (int i = 0; i < 3; i++) {
             V p = root + V{(i - 1) * .167f, h * (i == 1 ? .36f : .58f + i * .038f), -.185f};
             float d = (.112f + .105f * t) * (1.f - .048f * i);
@@ -70,9 +70,10 @@ void draw(Scene &s, const Room &m) {
         }
 }
 void use(Room &m) {
-    if (m.state == Pair1Completed)
+    if (m.ready(S1_Tomato))
         m.commit(TomatoConsumed);
 }
 } // namespace
-const Prop props::tomato{S1_Tomato, L"토마토", {.94f, 1.28f, .8f}, draw, use};
+const Prop props::tomato{S1_Tomato, L"방울토마토", {.94f, 1.28f, .8f}, draw, use,
+                         [](const Room &m) { return !m.eaten; }};
 } // namespace dot::stage1

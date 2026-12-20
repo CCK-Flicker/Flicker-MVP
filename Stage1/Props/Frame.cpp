@@ -112,7 +112,7 @@ void draw(Scene &s, const Room &m) {
     }
 }
 void use(Room &m) {
-    if (m.state >= Pair2Completed)
+    if (m.ready(S1_Frame))
         m.inspecting = true;
 }
 } // namespace

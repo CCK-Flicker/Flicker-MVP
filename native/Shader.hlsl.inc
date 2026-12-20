@@ -8,6 +8,7 @@ cbuffer Params:register(b0){
  float4 cellLights[3];
  float4 workLight;
  float4 deskLight;
+ float4 vision;
 }
 Texture2D<float> depthMap:register(t0);
 SamplerComparisonState cmp:register(s0);
@@ -467,6 +468,15 @@ float4 finish(Pixel i):SV_TARGET{
  }
  c*=1-.9*occ/14;
  c+=.22*halo(uv,.65)+.27*halo(uv,2.1)+.30*halo(uv,3.7);
+ // Keep the sight line sharp. Only the periphery drifts out of focus.
+ if(vision.y>0){
+  float2 v=uv-.5;
+  float pulse=.65+.35*sin(clock.x*2.2);
+  float haze=vision.y*smoothstep(.012,.245,dot(v,v));
+  float2 drift=float2(.0032*sin(clock.x*1.4),.0024*cos(clock.x*1.8));
+  float3 trail=tap(uv+drift+v*.007).rgb;
+  c=lerp(c,trail,.23*haze*pulse)*(1-.20*haze*pulse);
+ }
  // Roll off highlights without clipping the colored fluorescent tubes.
  c=max(0,(c-.25)*1.065+.25);
  float3 excess=max(0,c-.68);
@@ -484,6 +494,15 @@ float4 finish(Pixel i):SV_TARGET{
  float pulse=.5+.5*sin(clock.x*3);
  float strength=mode.z>=8?.51:1;
  c=lerp(c,tint,strength*(.015+.15*saturate(outer*.34)+(.6+.1*pulse)*saturate(inner*.55)));
+ }
+ // Soft asymmetric lids fold away completely by the end of the rise.
+ if(vision.x<1){
+  float2 v=uv-.5;
+  float aperture=.68*vision.x-.035;
+  float curve=v.x*v.x;
+  float lid=max(v.y+.34*curve,-v.y+.46*curve);
+  float feather=.023+.044*vision.x;
+  c*=1-smoothstep(aperture-feather,aperture+feather,lid);
  }
  return float4(c,1);
 }

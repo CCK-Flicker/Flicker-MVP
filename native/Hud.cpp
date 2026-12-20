@@ -1,4 +1,4 @@
-#include "Renderer.h"
+#include "Help.h"
 namespace dot {
 constexpr int ivory = 0xf3efdd, mint = 0x58f5de, orange = 0xffad58, ink = 0x102721, sage = 0xbdd0c5;
 void Renderer::rect(float x, float y, float width, float height, int rgb, float a) {
@@ -180,16 +180,16 @@ void Renderer::hud(const Game &g) {
     }
     auto mode = g.mode;
     if (mode == Mode::Play) {
-        const float height = g.tutorial ? 44.f : 82.f;
-        rect(32, 27, g.tutorial ? 223.f : 475.f, height, ink, .85f);
-        rect(32, 27, 3, height, g.tutorial ? 0x67baff : mint);
-        text(50, 39, 14,
-             g.tutorial ? L"튜토리얼    /    나무와 다리" :
-             (g.stage ? L"B" + two(g.stage) : L"지상") + L"    /    " + g.department() + L"    ·    " +
-                 g.title(),
-             sage, true);
-        if (!g.tutorial)
+        if (g.tutorial) {
+            rect(204, 24, 205, 44, ink, .85f);
+            text(220, 36, 14, L"튜토리얼    /    나무와 다리", sage, true);
+        } else {
+            rect(32, 27, 475, 82, ink, .85f);
+            rect(32, 27, 3, 82, mint);
+            text(50, 39, 14, (g.stage ? L"B" + two(g.stage) : L"지상") + L"    /    " +
+                 g.department() + L"    ·    " + g.title(), sage, true);
             text(50, 67, 16, g.goal(), ivory, true);
+        }
         bool bridgeReady = g.tutorial && g.solved();
         int id = bridgeReady ? -1 : g.target();
         rect(636, 356, 8, 8, 0x051512, .7f);
@@ -226,8 +226,8 @@ void Renderer::hud(const Game &g) {
                       (g.tx.future >= 0 && g.obj[g.tx.future].hours());
             text(50, 611, 16,
                  L"휠  " + two(q) + (hr ? L"시간" : L"초") + L"      " +
-                     (g.tx.active()              ? L"동시 전송 중…"
-                      : g.tutorial && g.tx.paired() ? L"[ F ]  전송"
+                     (g.tutorial && g.tx.paired() ? L"[ F ]  꾹 누르기"
+                      : g.tx.active()              ? L"동시 전송 중…"
                       : n                          ? L"[ E ]  전송 가능"
                                                    : L"대기 중"),
                  n ? mint : ivory, true);
@@ -238,7 +238,7 @@ void Renderer::hud(const Game &g) {
         }
         rect(207, 681, 702, 31, ink, .75f);
         text(558, 686, 14,
-             g.tutorial ? L"WASD 이동     마우스 시점     F 전송     Esc 선택 취소 / 정지     R 다시 시작" :
+             g.tutorial ? L"WASD 이동     마우스 시점     F 꾹 누르기     Esc 선택 취소 / 정지     R 다시 시작" :
              L"WASD 이동    Shift 달리기    Space 점프    E 실행    R 선택 취소    F 초기화    Tab 기록 "
              L"   Esc 정지",
              ivory, true, true);
@@ -247,6 +247,10 @@ void Renderer::hud(const Game &g) {
             rect(286, 430, 708, 44, ink, .87f);
             text(640, 440, 17, line, ivory, true, true);
         }
+        if (g.tutorial)
+            g.help.draw(*this, bridgeReady ? L"복구된 다리를 건너 반대편으로 이동하세요."
+                              : g.tx.active() || g.available() ? L"F를 꾹 눌러 다리를 복구하세요."
+                              : L"다리를 좌클릭하고 오른쪽 묘목을 우클릭하세요.");
         return;
     }
     if (mode == Mode::Film || mode == Mode::Research) {

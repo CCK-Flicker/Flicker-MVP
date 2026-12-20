@@ -9,6 +9,7 @@
 #include <shellapi.h>
 #include <imm.h>
 #include <mmsystem.h>
+#include <sapi.h>
 #include <stdexcept>
 namespace dot {
 static void ensure(bool ok) {
@@ -52,12 +53,49 @@ void loadArt(Renderer &r) {
                SUCCEEDED(r.dev->CreateShaderResourceView(tex.Get(), nullptr, &r.artwork[i])));
     }
 }
+// Use a local Korean voice only. The same line is captioned on all machines.
+struct Narration {
+    ComPtr<ISpVoice> voice;
+    bool active = false, playing = false;
+    void update(const wchar_t *line, bool quiet) {
+        if (!line || quiet) {
+            if (playing && voice)
+                voice->Speak(nullptr, SPF_ASYNC | SPF_PURGEBEFORESPEAK, nullptr);
+            playing = false;
+            active = line != nullptr;
+            return;
+        }
+        if (active)
+            return;
+        active = true;
+        if (!voice) {
+            ComPtr<ISpObjectTokenCategory> category;
+            ComPtr<IEnumSpObjectTokens> tokens;
+            ComPtr<ISpObjectToken> korean;
+            ComPtr<ISpVoice> speaker;
+            if (FAILED(CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_INPROC_SERVER,
+                                        IID_PPV_ARGS(&category))) ||
+                FAILED(category->SetId(SPCAT_VOICES, FALSE)) ||
+                FAILED(category->EnumTokens(L"Language=412", nullptr, &tokens)) ||
+                tokens->Next(1, &korean, nullptr) != S_OK ||
+                FAILED(CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_INPROC_SERVER,
+                                        IID_PPV_ARGS(&speaker))) ||
+                FAILED(speaker->SetVoice(korean.Get())))
+                return;
+            speaker->SetRate(-1);
+            voice = std::move(speaker);
+        }
+        playing = SUCCEEDED(voice->Speak(line, SPF_ASYNC | SPF_IS_NOT_XML, nullptr));
+    }
+};
 struct Ambience {
+    Narration narration;
     int last = 0;
     std::vector<short> wav;
     stage1::Audio effects;
     void play(const Campaign &game) {
         const auto &m = game.map;
+        narration.update(game.stage ? game.stage->dialogue() : nullptr, m.quiet || game.paused());
         if (game.stage) {
             int id = m.quiet || game.paused() ? -1 : game.stage->sound();
             if (last != 10 + id) {
@@ -168,7 +206,8 @@ static void run(HWND win, const std::string &start, bool preview) {
     if (preview) {
         Input input;
         // Let the entry fade finish without any keyboard or pointer input.
-        for (int i = 0; i < 30 && game.current().id == start; ++i)
+        int previewTicks = start == "stage1" ? stage1::Room::rise : 30;
+        for (int i = 0; i < previewTicks && game.current().id == start; ++i)
             game.tick(input);
         if (game.current().id != start)
             game.load(start);

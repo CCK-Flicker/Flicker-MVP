@@ -7,7 +7,8 @@ void draw(Scene &s, const Room &m) {
     V lock{};
     float ice = 1 - m.progress(S1_DoorIce);
     const float selected = s.tag;
-    s.tag = 0;
+    if (ice > 0)
+        s.tag = 0;
     conduit(s, {.03f, .22f, 0.f}, {.03f, 1.39f, 0.f}, .068f, alloy);
     conduit(s, {.03f, 1.39f, 0.f}, {.03f, 1.39f, 1.4f}, .068f, alloy);
     s.ball({.03f, 1.39f, 0.f}, {.158f, .158f, .158f}, trim);
@@ -57,11 +58,13 @@ void draw(Scene &s, const Room &m) {
     }
 }
 void use(Room &m) {
-    if (m.state < Pair3Completed)
+    if (!m.ready(S1_DoorIce))
         m.say(L"얼어붙어 있다.");
-    else if (m.state == Pair3Completed)
+    else if (!m.hasCard)
         m.say(L"인증되지 않았다.");
-    else if (m.state == CardCollected)
+    else if (!m.ready(S1_Wire))
+        m.say(L"전원이 꺼져 있다.");
+    else
         m.commit(CardTagged);
 }
 } // namespace
