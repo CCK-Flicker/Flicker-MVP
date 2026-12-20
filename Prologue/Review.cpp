@@ -65,6 +65,32 @@ void verifyMap(HWND window) {
             tick();
         }
     };
+    // Exercise look through the same held-key and relative/legacy paths as play.
+    WindowInput mouse;
+    mouse.window = window;
+    mouse.testing = true;
+    mouse.event(WM_SETFOCUS, 0, 0);
+    mouse.capture(true);
+    RECT rect{};
+    GetClientRect(window, &rect);
+    for (int keyCode : {'W', 'A', 'S', 'D'}) {
+        g.load(Place::Service);
+        V start = g.player.p;
+        Camera before = g.cam;
+        mouse.event(WM_KEYDOWN, keyCode, 0);
+        for (int i = 0; i < 8; i++) {
+            if (i % 2)
+                mouse.motion(8, -4);
+            mouse.event(WM_MOUSEMOVE, 0, MAKELPARAM(rect.right / 2 + 4, rect.bottom / 2 - 2));
+            mouse.sampleMouse();
+            g.tick(mouse.state);
+        }
+        check((g.player.p - start).length() > .15f && fabsf(g.cam.yaw - before.yaw - .096f) < .0001f &&
+                  fabsf(g.cam.pitch - before.pitch - .048f) < .0001f,
+              "movement and look");
+        mouse.event(WM_KEYUP, keyCode, 0);
+    }
+    g.load(Place::Service);
     tick(60);
     shot(L"dorm.png");
     key(VK_TAB);

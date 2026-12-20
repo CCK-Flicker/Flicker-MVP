@@ -5,6 +5,7 @@ cbuffer Params:register(b0){
  float4 eye;
  float4 mode;
  float4 clock;
+ float4 cellLights[3];
 }
 Texture2D<float> depthMap:register(t0);
 SamplerComparisonState cmp:register(s0);
@@ -166,6 +167,19 @@ float4 PS(Out b):SV_TARGET{
    c+=(.13*beam+(.075+.28*rim)*lines)*wet*float3(.57,.81,.89);
   }
   if(cavern)c=c*.9+float3(.006,.014,.022);
+  if(mode.z==3.5 && p.z<20){
+    float3 lampDir=float3(-2.73,1.51,3.21)-p;
+    float desk=1/(1+2.3*dot(lampDir,lampDir));
+    desk*=.24+.76*smoothstep(-.13,.18,lampDir.y);
+    float3 yellow=float3(1,.58,.225);
+    c+=yellow*desk*(base*(.72+1.55*saturate(dot(n,normalize(lampDir))))+.064);
+    float3 windowDir=float3(-4.32,1.85,1.5)-p;
+    float slats=.66+.34*smoothstep(-.2,.34,sin((p.y+.39*p.x+.09*p.z)*24));
+    float sideLight=slats*saturate(1-abs(windowDir.z)*.36)*saturate(1-abs(windowDir.x)*.24);
+    c+=float3(.45,.76,1)*sideLight*(base*(.21+.73*saturate(-n.x+.5*n.y))+.026);
+    float3 entry=p-float3(0,2.88,3.68);
+    c+=float3(.27,.72,.87)*(base+.08)*.74/(1+dot(entry,entry)*1.42);
+  }
   if(yard){
     // Sodium inspection lamps beside the two motors and cold spill from the recorder.
     float3 hoist=p-float3(-9,2.9,18), gate=p-float3(8,2.9,23);
@@ -181,11 +195,27 @@ float4 PS(Out b):SV_TARGET{
       c+=puddle*(.23+.57*rim)*(refl*float3(.75,.95,1.1)+spill*.84);
     }
   }
+  // Colored light follows the amount left inside each transfer cylinder.
+  [unroll]for(int idx=0;idx<3;idx++){
+    float4 cell=cellLights[idx];
+    if(cell.w!=0){
+      float3 delta=cell.xyz-p;
+      float falloff=saturate(1-dot(delta,delta)*.065)/(1+.81*dot(delta,delta));
+      float3 color=cell.w<0?float3(.04,.98,.87):float3(1,.475,.12);
+      float diffuse=saturate(dot(n,normalize(delta)));
+      float sheen=pow(saturate(dot(r,normalize(delta))),16);
+      c+=color*abs(cell.w)*falloff*(base*(.53+1.32*diffuse)+.63*sheen+.035);
+    }
+  }
   if(b.extra.y>=2){
     float2 t=saturate(b.uv);
     float3 f=base;
     if(b.extra.y==2) f=labArt.SampleLevel(linearSampler,float2(.829,.461)+t*float2(.076,.15),0).rgb;
-    if(b.extra.y==3) f=dormArt.SampleLevel(linearSampler,float2(.025,.359)+t*float2(.16,.188),0).rgb;
+    if(b.extra.y==3){
+     float drops=valueNoise(float2(t.x*148,t.y*9-tm*.19));
+     f=dormArt.SampleLevel(linearSampler,float2(.025,.359)+t*float2(.16,.188)+.002*drops,0).rgb;
+     f+=float3(.32,.51,.68)*(.21*smoothstep(.78,.98,drops)+.14*rim);
+    }
     if(b.extra.y==4) f=cityArt.SampleLevel(linearSampler,float2(.044,.007)+t*float2(.93,.89),0).rgb;
     if(b.extra.y==5) f=memoryArt.SampleLevel(linearSampler,float2(.064,.16)+t*float2(.122,.56),0).rgb;
     if(b.extra.y==6) f=labArt.SampleLevel(linearSampler,float2(.705,.165)+t*float2(.28,.566),0).rgb;

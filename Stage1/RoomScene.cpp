@@ -399,6 +399,7 @@ void Room::draw(Renderer &r, const wchar_t *file) const {
         for (auto &list : pass)
             list.clear();
     s.labels.clear();
+    s.cellLights = {};
     float light = state == Wake ? 0.f : 1.f;
     if (state == Pair1Completed && since < .48f)
         light = since < .09f || (since > .21f && since < .39f) ? 1.f : .12f;
