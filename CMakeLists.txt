@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.22)
+project(DepartmentOfTime LANGUAGES CXX)
+if(NOT WIN32)
+ message(FATAL_ERROR "Windows 10/11 and the Windows SDK are required")
+endif()
+add_executable(DepartmentOfTime WIN32
+ native/Main.cpp native/Input.cpp native/Game.cpp native/Stages.cpp native/Physics.cpp
+ native/Transfer.cpp native/Renderer.cpp native/Scene.cpp native/Hud.cpp native/Verify.cpp)
+target_compile_features(DepartmentOfTime PRIVATE cxx_std_20)
+target_compile_definitions(DepartmentOfTime PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_options(DepartmentOfTime PRIVATE /utf-8 /W4 /permissive- /EHsc)
+set_property(TARGET DepartmentOfTime PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+target_link_libraries(DepartmentOfTime PRIVATE d3d11 dxgi d3dcompiler d2d1 dwrite winmm shell32)
+enable_testing()
+add_test(NAME native_journey COMMAND DepartmentOfTime --verify)
+add_test(NAME window_loop COMMAND DepartmentOfTime --smoke)
+add_test(NAME directx_frames COMMAND DepartmentOfTime --verify --shots)
+set_tests_properties(native_journey window_loop directx_frames PROPERTIES TIMEOUT 100 RUN_SERIAL TRUE)
