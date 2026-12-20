@@ -4,13 +4,11 @@ namespace {
 struct Exchange {
     Event start, result;
     Target past, future;
-    const wchar_t *notice;
 };
 constexpr Exchange exchanges[] = {
-    {Wake, Pair1Completed, S1_Wire, S1_Tomato, L"전선 연결 완료   ·   토마토가 익었다."},
-    {TomatoConsumed, Pair2Completed, S1_Frame, S1_DrawerBattery, L"사진 복구 완료   ·   서랍 잠금 해제"},
-    {DrawerOpened, Pair3Completed, S1_EmployeeCard, S1_DoorIce,
-     L"사원증 복구 완료   ·   얼음이 녹았다."}};
+    {Wake, Pair1Completed, S1_Wire, S1_Tomato},
+    {TomatoConsumed, Pair2Completed, S1_Frame, S1_DrawerBattery},
+    {DrawerOpened, Pair3Completed, S1_EmployeeCard, S1_DoorIce}};
 } // namespace
 
 Target Room::active(bool rewind) const {
@@ -33,12 +31,12 @@ void Room::finishTransfer() {
         if (state == e.start) {
             transfer = 0;
             commit(e.result);
-            say(e.notice);
             return;
         }
 }
 void Room::select(Target id, bool rewind) {
-    if (active() == None || (id != active() && id != active(false)))
+    // The beam can mark any exposed, unchanged prop. Only F checks the solution.
+    if (id == None || transfer || progress(id) >= 1.f)
         return;
     Target &slot = rewind ? past : future, &other = rewind ? future : past;
     if (other == id)

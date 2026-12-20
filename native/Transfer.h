@@ -41,6 +41,12 @@ struct Object {
     float ratio() const { return maxMs ? float(ms) / maxMs : 0; }
     Box shape(int stage, int time = -1) const;
 };
+struct BeamShot {
+    static constexpr int duration = 13;
+    V impact;
+    bool rewind = false;
+    int ticks = 0;
+};
 struct Transfer {
     int past = -1, future = -1, unit = 5;
     int ticks = 0, duration = 0, amount = 0, from = 0, to = 0;

@@ -55,3 +55,28 @@ jobs:
             build/dorm.png
           if-no-files-found: error
           retention-days: 14
+
+  prepare-integration:
+    needs: windows
+    if: github.ref == 'refs/heads/codex/graphics-time-gun' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+      - name: Stage the tested executable and review captures without updating any branch
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs')
+            for (const [dir, filter] of [
+              ['AtlasPrologue-Windows-x64', /^AtlasPrologue\.exe$/],
+              ['AtlasPrologue-scenes', /^(office-menu|dorm|stage[12]-[a-z-]+)\.png$/]
+            ]) {
+              for (const name of fs.readdirSync(dir).filter(n => filter.test(n))) {
+                const content = fs.readFileSync(dir + '/' + name).toString('base64')
+                const {data} = await github.rest.git.createBlob({...context.repo, content, encoding: 'base64'})
+                core.info('Verified build file ' + name + ' ' + data.sha)
+              }
+            }

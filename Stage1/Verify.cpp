@@ -31,9 +31,12 @@ void verify(HWND window, bool shots) {
     training.cam.look({0, 0, 5});
     in.left = true;
     game.tick(in);
+    require(training.shot.rewind && training.shot.ticks && training.tx.past >= 0, "bridge beam");
+    if (shots)
+        game.draw(renderer, L"stage1-beam.png");
     in.pressed[VK_ESCAPE] = true;
     game.tick(in);
-    require(!game.paused() && training.tx.past < 0, "cancel bridge");
+    require(!game.paused() && training.tx.past < 0 && !training.shot.ticks, "cancel bridge");
     in.left = true;
     game.tick(in);
     training.cam.look({3, 1.48f, 3.8f});
@@ -142,11 +145,20 @@ void verify(HWND window, bool shots) {
     require(stopped > 1 && m.body.p.z == stopped, "look at workbench collision");
     key('R');
     shot(L"stage2-start.png");
+    face(m.layout.item(S1_Wire).center);
+    walk('W', 42);
+    shot(L"stage2-wire-close.png");
+    key('R');
     pick(S1_Wire, true);
+    shot(L"stage2-blue.png");
+    frame(BeamShot::duration);
+    require(!m.shot.ticks && m.past == S1_Wire, "selection outlasts beam");
+    shot(L"stage2-marked.png");
     key('F');
     require(!m.transfer, "single target");
     pick(S1_Wire, false);
     require(m.past == None, "same target");
+    shot(L"stage2-orange.png");
     pick(S1_Tomato, true);
     key('F');
     require(!m.transfer, "wrong way");
@@ -158,8 +170,9 @@ void verify(HWND window, bool shots) {
     frame(50);
     key('R');
     require(!m.transfer && !m.valid() && m.progress(S1_Wire) == 0, "reset during transfer");
-    pick(S1_Tomato, false);
     pick(S1_Wire, true);
+    pick(S1_Tomato, false);
+    shot(L"stage2-tomato.png");
     execute(Pair1Completed);
     frame(36);
     aim(S1_Tomato);
@@ -167,21 +180,24 @@ void verify(HWND window, bool shots) {
     key('E');
     key('E');
     require(m.state == TomatoConsumed, "eat");
-    face(m.view.eye + V{0, 0, 1});
-    walk('D', 72);
-    face({1.5f, 1.15f, 2.24f});
-    shot(L"stage2-desk.png");
+    pick(S1_Frame, true);
+    shot(L"stage2-frame.png");
+    face(m.view.eye + V{1, 0, 0});
+    walk('W', 26);
     aim(S1_DrawerBattery);
+    shot(L"stage2-desk.png");
     key('E');
     require(m.drawer == 0, "locked");
-    pick(S1_Frame, true);
+    require(m.past == S1_Frame, "selection lost crossing the room");
     pick(S1_DrawerBattery, false);
     execute(Pair2Completed);
     aim(S1_Frame);
     key('E');
-    require(m.photo, "observe");
-    shot(L"stage2-photo.png");
+    require(m.inspecting, "observe");
+    shot(L"stage2-message.png");
     key(VK_ESCAPE);
+    face(m.view.eye + V{1, 0, 0});
+    walk('W', 27);
     aim(S1_DrawerBattery);
     key('E');
     frame(30);
@@ -192,7 +208,7 @@ void verify(HWND window, bool shots) {
     shot(L"stage2-card.png");
     pick(S1_EmployeeCard, true);
     face(m.view.eye + V{1, 0, 0});
-    walk('W', 15);
+    walk('W', 27);
     aim(S1_DoorIce);
     key('E');
     require(m.state == DrawerOpened, "frozen");
@@ -202,11 +218,12 @@ void verify(HWND window, bool shots) {
     key('E');
     require(m.state == Pair3Completed && !m.door, "missing card");
     aim(S1_EmployeeCard);
+    shot(L"stage2-restored.png");
     key('E');
     key('E');
     require(m.state == CardCollected, "collect");
     face(m.view.eye + V{1, 0, 0});
-    walk('W', 55);
+    walk('W', 48);
     require(m.body.p.x <= 3.7f && m.state == CardCollected, "closed door collision");
     face(m.view.eye - V{1, 0, 0});
     walk('W', 26);
@@ -222,7 +239,7 @@ void verify(HWND window, bool shots) {
     require(completions == 1 && m.state == Stage1Completed, "exit crossing");
     require(!game.capture() && game.finished(), "release mouse after stage 2");
     key('R');
-    require(m.state == Wake && !m.door && !m.drawer && !m.photo && m.walls.size() == Room{}.walls.size(),
+    require(m.state == Wake && !m.door && !m.drawer && !m.inspecting && m.walls.size() == Room{}.walls.size(),
             "reset");
 }
 } // namespace dot::stage1

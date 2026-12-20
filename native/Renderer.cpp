@@ -19,7 +19,7 @@ struct Params {
     XMFLOAT4X4 vp, sun;
     F4 eye, mode, clock;
     std::array<F4, 3> cellLights;
-    F4 workLight;
+    F4 workLight, deskLight;
 };
 static XMVECTOR vec(V v) {
     return XMVectorSet(v.x, v.y, v.z, 0);
@@ -236,8 +236,9 @@ void Renderer::draw(const Game &g, const wchar_t *capture) {
         g.view(), focus,
         outside                       ? 2.f
         : (!g.stage || g.stage == 10) ? 1.f
+        : g.tutorial                  ? -1.f
                                       : 0.f,
-        0, [&] { hud(g); }, capture);
+        g.tutorial ? g.t : 0.f, [&] { hud(g); }, capture);
 }
 void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
                            const std::function<void()> &overlay, const wchar_t *capture) {
@@ -287,6 +288,7 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     p.clock = {seconds, dir.x, dir.y, dir.z};
     p.cellLights = scene.cellLights;
     p.workLight = {scene.workLight.x, scene.workLight.y, scene.workLight.z, 0};
+    p.deskLight = {scene.deskLight.x, scene.deskLight.y, scene.deskLight.z, 0};
     auto batch = [&](int index, XMMATRIX matrix) {
         p.mode.y = float(index);
         XMStoreFloat4x4(&p.vp, matrix);
@@ -312,6 +314,8 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
         c->PSSetSamplers(1, 1, linear.GetAddressOf());
     }
     float clear[] = {outside ? 1.f : .17f, outside ? .59f : .25f, outside ? .41f : .24f, 90};
+    if (palette >= 8)
+        clear[0] = clear[1] = clear[2] = 0;
     c->ClearRenderTargetView(buffer.Get(), clear);
     c->ClearDepthStencilView(depth.Get(), D3D11_CLEAR_DEPTH, 1, 0);
     c->PSSetShader(ps.Get(), nullptr, 0);

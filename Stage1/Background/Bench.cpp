@@ -13,7 +13,9 @@ static void toolShelf(Scene &s) {
         s.rod({x, top, .771f}, {x, top + .026f, .771f}, .085f, brass);
         s.box({x, 1.661f, .689f}, {.089f, .012f, .005f}, trim);
     }
-    // Taped maintenance log between the circuit box and the plant.
+}
+static void logbook(Scene &s) {
+    // Taped maintenance log beside the circuit box.
     s.box({.46f, 1.803f, .942f}, {.335f, .456f, .045f}, 0x78462e, 0, 1);
     s.box({.46f, 1.803f, .913f}, {.302f, .412f, .014f}, 0xe5d2ab);
     s.box({.46f, 2.004f, .896f}, {.158f, .057f, .024f}, trim);
@@ -44,35 +46,35 @@ static void workMat(Scene &s) {
         s.rod({.192f, y, .286f}, {.192f, y + .005f, .286f}, .092f, 0xe09352);
     }
     s.rod({.192f, .921f, .286f}, {.192f, .924f, .286f}, .041f, coal);
-    // Enamel coffee cup behind the plate.
-    s.model(Cup, {-1.153f, .838f, .7f}, {.222f, .204f, .222f}, ivory, finish::glaze);
-    s.rod({-1.153f, .916f, .7f}, {-1.153f, .921f, .7f}, .108f, enamel);
-    s.rod({-1.153f, .898f, .7f}, {-1.153f, .902f, .7f}, .098f, 0x361d12, 0, finish::glaze);
+    // Enamel cup behind the tool mat.
+    s.model(Cup, {.554f, .838f, .7f}, {.222f, .204f, .222f}, ivory, finish::glaze);
+    s.rod({.554f, .916f, .7f}, {.554f, .921f, .7f}, .108f, enamel);
+    s.rod({.554f, .898f, .7f}, {.554f, .902f, .7f}, .098f, 0x361d12, 0, finish::glaze);
     for (int i = 0; i < 16; ++i) {
-        auto arc = [](float a) { return V{-1.056f + .067f * sinf(a), .837f + .06f * cosf(a), .7f}; };
+        auto arc = [](float a) { return V{.651f + .067f * sinf(a), .837f + .06f * cosf(a), .7f}; };
         s.rod(arc(i * pi / 16), arc((i + 1) * pi / 16), .012f, ivory, 0, finish::glaze);
     }
 }
 void bench(Scene &s) {
-    toolShelf(s);
+    s.at({.253f, 0, 0}, toolShelf);
+    s.at({.396f, 0, 0}, logbook);
     workMat(s);
-    s.workLight = s.origin + V{.35f, 2.33f, .06f};
-    s.box({.13f, .33f, .52f}, {3.14f, .66f, .93f}, trim);
-    s.box({.13f, .69f, .47f}, {3.27f, .09f, 1.06f}, alloy, 0, 11);
-    s.box({.13f, .68f, -.064f}, {3.18f, .029f, .018f}, brass);
-    s.box({.13f, .39f, .043f}, {3, .4f, .05f}, dark);
-    for (int i = 0; i < 38; i++)
-        s.box({-1.24f + i * .074f, .39f, .015f}, {.037f, .36f, .025f}, trim);
-    s.box({.35f, 2.46f, .54f}, {1.04f, .16f, .92f}, enamel, 0, 11);
-    s.box({.35f, 2.38f, .54f}, {1.02f, .032f, .93f}, brass);
-    for (float x : {-.08f, .78f}) {
-        s.rod({x, 2.51f, .16f}, {x, 3.2f, .16f}, .018f, trim);
-        s.box({x, 2.345f, .16f}, {.087f, .143f, .16f}, dark);
-        bolt(s, {x, 2.45f, .075f});
+    s.box({0, .33f, .52f}, {1.61f, .66f, .93f}, trim);
+    s.box({0, .69f, .47f}, {1.72f, .09f, 1.06f}, alloy, 0, 11);
+    s.box({0, .68f, -.064f}, {1.68f, .029f, .018f}, brass);
+    s.box({0, .39f, .043f}, {1.51f, .4f, .05f}, dark);
+    for (int i = -9; i <= 9; i++)
+        s.box({i * .074f, .39f, .015f}, {.037f, .36f, .025f}, trim);
+    for (float x : {-.44f, .44f}) {
+        s.rod({x, 2.101f, .18f}, {x, 3.19f, .18f}, .014f, trim);
+        bolt(s, {x, 2.064f, .004f});
     }
-    s.rod({-.05f, 2.337f, .16f}, {.75f, 2.337f, .16f}, .046f, 0xffcb79, .98f);
-    // Enamel plate on the unlit end of the worktop.
-    s.model(Saucer, {-1.2f, .756f, .27f}, {.444f, .041f, .444f}, ivory, finish::glaze);
-    s.model(Roll, {-1.2f, .811f, .27f}, {.32f, .145f, .216f}, 0xbf813d, finish::crust);
+    // Recess the emergency bulb beneath a small metal shade.
+    s.workLight = s.origin + V{0, 1.99f, .09f};
+    s.box({0, 2.055f, .43f}, {1.04f, .105f, .85f}, enamel, 0, 11);
+    s.box({0, 2.01f, .026f}, {1.04f, .053f, .044f}, brass);
+    s.rod({-.29f, 1.977f, .10f}, {.29f, 1.977f, .10f}, .024f, 0xffd39a, .4f);
+    for (float x : {-.32f, .32f})
+        s.box({x, 1.986f, .10f}, {.07f, .076f, .09f}, trim);
 }
 } // namespace dot::stage1

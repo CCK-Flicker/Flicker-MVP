@@ -4,10 +4,10 @@
 
 [Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 사무실 메뉴에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
 
-1. **Stage 1 · 나무와 다리**　정면의 부서진 다리를 좌클릭하고 오른쪽 묘목을 우클릭하세요. F로 5초를 옮기면 나무가 자라고 다리가 복구됩니다. 다리를 건너 출구를 통과하세요.
-2. **Stage 2 · 토마토와 사원증**　전선과 토마토를 연결해 조명을 켜고 토마토를 먹으세요. 책상에서 사원증을 찾아 문을 통과하면 이번 버전이 끝납니다.
+1. **Stage 1 · 나무와 다리**　시간총을 들고 건너편 출구로 향합니다.
+2. **Stage 2 · 토마토와 사원증**　정전된 방에서 주변을 조사해 출구를 찾습니다.
 
-WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클릭은 미래입니다. F로 전송하고 Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
+WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택한 물체는 시선을 돌려도 해당 색으로 빛납니다. F로 전송하고 E로 조사합니다. Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
 
 [실행 안내](RUN.md) · [선택 구간인 아틀라스 프롤로그](Prologue/README.md)
 
@@ -39,13 +39,14 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클�
 | 배경 디자인 | [Stage1/Background](Stage1/Background) · [Art.h](Stage1/Art.h) | 방, 작업대, 책상, 출입문 장식과 공통 색상 |
 | 공간 배치 | [Stage1/Layout.cpp](Stage1/Layout.cpp) | 시작점, 소품 중심, 가구 기준점, 벽과 출구 판정 |
 | 퍼즐과 조작 | [Puzzle.cpp](Stage1/Puzzle.cpp) · [Room.cpp](Stage1/Room.cpp) | 과거·미래의 짝, 완료 조건, 이동과 입력 처리 |
+| 두 방의 시간총 | [TimeGun.cpp](native/Art/TimeGun.cpp) · [Game.cpp](native/Game.cpp) · [Room.cpp](Stage1/Room.cpp) | 1인칭 시간총, 빔 궤적, 명중과 선택 |
 | 안내와 화면 조합 | [Overlay.cpp](Stage1/Overlay.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) | 안내 문구, 카메라, 배경과 소품을 그리는 순서 |
 | 프롤로그 공간 | [Layout](Prologue/Layout) · [Background](Prologue/Background) | 구역별 이동 경로·충돌·진입 조건과 건축·장식. 예를 들어 집하장은 각 폴더의 `Yard.cpp`에서 작업 |
 | 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차 장면, 지도와 자막 |
 | 새 구간과 연결 | [Stages](Stages) · [Route.cpp](Campaign/Route.cpp) | 구간 자체의 동작과 구간 간 이동 순서 |
 | 공통 기술 | [Input.cpp](native/Input.cpp) · [Physics.cpp](native/Physics.cpp) · [Scene.h](native/Scene.h) · [Renderer.cpp](native/Renderer.cpp) | 마우스·키보드, 충돌 계산, 그리기 명령, DirectX 출력 |
 
-**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 그 위의 전선과 토마토, 충돌 상자, 작업등이 함께 움직입니다.
+**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 전선과 충돌 상자, 작업등이 함께 움직입니다. 화분은 바닥에 따로 배치합니다. 책상과 벽면 소품은 `turns`로 90도씩 돌립니다.
 
 **클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 시간 전송 대상이면 [Puzzle.cpp](Stage1/Puzzle.cpp)의 `exchanges`에 짝과 전후 상태를 지정합니다. 배치 배열 순서를 바꿔도 퍼즐 짝은 유지됩니다.
 
@@ -97,13 +98,15 @@ ctest --test-dir build -C Release --output-on-failure
 
 # 첫 번째 방의 시작 화면을 현재 폴더에 node-stage1.png로 저장
 .\build\Release\AtlasPrologue.exe --verify --start=stage1
+# 토마토와 사원증 방에서 바로 플레이
+.\build\Release\AtlasPrologue.exe --start=stage2
 ```
 
 | 빠르게 확인할 부분 | 빌드 대상 | CTest 이름 |
 | --- | --- | --- |
 | Stage 2 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
 | 프롤로그 구역 | `PrologueProps` · `PrologueBackground` · `PrologueLayout` | `prologue_layout` · `prologue_walk` |
-| 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` |
+| 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` · `stage2_preview` |
 
 ```powershell
 # 담당 소품만 컴파일

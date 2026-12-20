@@ -34,12 +34,13 @@ struct Game {
     Camera cam;
     Player player;
     Transfer tx;
+    BeamShot shot;
     std::vector<Object> obj;
     std::vector<Solid> floor, blocks;
     std::deque<Frame> trail;
     int find(Kind k) const;
     int time(Kind k) const;
-    int target() const;
+    int target(float *distance = nullptr) const;
     void level(int n);
     void collision();
     void load(int n);

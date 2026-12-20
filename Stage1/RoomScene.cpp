@@ -6,10 +6,24 @@ void Room::compose(Scene &s, float light) const {
     s.clear();
     shell(s, light);
     s.at(layout.bench, bench);
-    s.at(layout.desk, [&](Scene &local) { workstation(local, *this, light); });
+    s.at(layout.desk, [&](Scene &local) { workstation(local, *this, light); }, layout.deskTurns);
     exitDoor(s, *this);
-    for (auto &slot : layout.props)
-        s.at(slot.center, [&](Scene &local) { slot.prop->draw(local, *this); });
+    for (auto &slot : layout.props) {
+        Target id = slot.prop->id;
+        int tag = id == past ? 1 : id == future ? 2 : 0;
+        s.at(slot.center, [&](Scene &local) {
+            local.tag = float(tag);
+            slot.prop->draw(local, *this);
+        }, slot.turns);
+        if (tag) {
+            V p = slot.center;
+            if (id == S1_DrawerBattery)
+                p = slot.point({.35f, 0, -.13f});
+            s.cellLights[tag - 1] = {p.x, p.y, p.z, tag == 1 ? -1.f : 1.f};
+        }
+    }
+    if (!inspecting)
+        s.timeGun(view, shot, past != None, future != None, float(transfer) / duration);
 }
 
 void Room::draw(Renderer &r, const wchar_t *file) const {
@@ -18,9 +32,10 @@ void Room::draw(Renderer &r, const wchar_t *file) const {
         light = since < .09f || (since > .21f && since < .39f) ? 1.f : .12f;
     compose(r.scene, light);
     Camera camera = view;
-    if (photo) {
-        camera.eye = layout.item(S1_Frame).center + V{0, .02f, -.91f};
-        camera.pitch = camera.yaw = 0;
+    if (inspecting) {
+        const auto &frame = layout.item(S1_Frame);
+        camera.eye = frame.point({0, 0, -.93f});
+        camera.look(frame.center);
         camera.fov = 54;
     }
     r.renderScene(camera, {0, 1, 0}, 8 + light, time, [&] { overlay(r); }, file);

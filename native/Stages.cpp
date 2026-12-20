@@ -178,7 +178,7 @@ void Game::collision() {
                 depart},
                {3.6f, 3.7f, .4f});
 }
-int Game::target() const {
+int Game::target(float *distance) const {
     int id = -1;
     float best = 100;
     for (auto b : blocks) {
@@ -212,6 +212,8 @@ int Game::target() const {
             }
         }
     }
+    if (distance)
+        *distance = std::min(best, 12.f);
     return id >= 0 && best <= (obj[id].control() ? 3.85f : 12.f) ? id : -1;
 }
 } // namespace dot
