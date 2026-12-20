@@ -233,6 +233,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
     using namespace dot;
     bool test = wcsstr(args, L"--verify") != nullptr;
     bool skip = wcsstr(args, L"--stage1") != nullptr;
+    const char *defaultStart = "";
+#ifdef ATLAS_START_IN_STAGE1
+    defaultStart = "stage1";
+#endif
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int code = 0;
@@ -266,7 +270,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
         else if (test)
             verifyMap(win);
         else
-            run(win, skip ? "stage1" : "", false);
+            run(win, skip ? "stage1" : defaultStart, false);
         io = nullptr;
         if (IsWindow(win))
             DestroyWindow(win);

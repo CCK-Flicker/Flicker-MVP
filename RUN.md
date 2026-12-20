@@ -8,6 +8,8 @@
 
 ## Flicker Stage 1 · 첫 번째 방
 
+[`codex/stage1-time-gun` Windows 빌드](https://github.com/CCK-Flicker/Flicker-MVP/actions/workflows/stage1-windows.yml)에서 성공한 실행의 `AtlasPrologue-Windows-x64-Stage1` ZIP을 받으세요. 압축을 풀고 `AtlasPrologue.exe`를 열면 첫 번째 방에서 시작합니다.
+
 프롤로그에서 F9를 누르거나 `AtlasPrologue.exe --stage1`을 실행하면 첫 번째 방부터 시작합니다. F2로 숙소에 돌아갈 수 있습니다. M으로 바꾼 음향 설정은 두 구간에서 유지됩니다.
 
 WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 빔, 우클릭은 주황 미래 빔입니다. 선택된 물체에만 색이 남습니다. 두 물체를 고른 뒤 F로 전송을 시도합니다. 시선을 돌려도 선택은 유지됩니다.

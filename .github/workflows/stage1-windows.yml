@@ -1,0 +1,45 @@
+name: Stage 1 Windows build
+
+on:
+  push:
+    branches:
+      - codex/stage1-time-gun
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure Release build
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DATLAS_START_IN_STAGE1=ON
+
+      - name: Build game and tests
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Run Windows tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+      - name: Print test failure details
+        if: failure()
+        shell: pwsh
+        run: |
+          if (Test-Path -LiteralPath build) {
+              Get-ChildItem -LiteralPath build -Recurse -File -Filter '*failure.txt' | ForEach-Object {
+                  Write-Host $_.FullName
+                  Get-Content -LiteralPath $_.FullName
+              }
+          }
+
+      - name: Upload playable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtlasPrologue-Windows-x64-Stage1
+          path: build/Release/AtlasPrologue.exe
+          if-no-files-found: error
