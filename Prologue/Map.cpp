@@ -3,6 +3,7 @@ namespace dot {
 void Map::load(Place where) {
     place = where;
     elapsed = 0;
+    boarding = opening = 0;
     segment = 0;
     complete = false;
     terminal = false;
@@ -19,6 +20,10 @@ void Map::load(Place where) {
     if (where == Place::Service) {
         player.p = {-1.3f, 0, -1};
         cam.yaw = -.17f;
+    }
+    if (inYard()) {
+        player.p.z = 1;
+        cam.pitch = .06f;
     }
     if (where == Place::Ward)
         player.p.z = 1;
@@ -55,6 +60,10 @@ void Map::layout() {
     };
     if (train() || final())
         return;
+    if (inYard()) {
+        yardLayout();
+        return;
+    }
     solids.push_back({{{0, -.25f, 32}, {50, .5f, 90}}, -1});
     if (place == Place::Service) {
         room(L"숙소 037", -4.6f, -2, 1.6f, 4);
@@ -73,7 +82,7 @@ void Map::layout() {
         block(.6f, 42, 2, 2, 1.7f);
         block(7.4f, 42, 2, 2, 2.2f);
         room(L"철교  /  승강장", 2.35f, 50, 5.65f, 69);
-        block(4, 69, 3.3f, .28f);
+        block(4, 67.25f, 3.3f, .28f);
         for (auto &b : solids)
             if (b.d.z == 19) {
                 b.c.y = .48f;
@@ -84,7 +93,8 @@ void Map::layout() {
     } else if (place == Place::Works) {
         room(L"정제동", -10, -1, 10, 26);
         block(0, -1, 20, .2f);
-        block(0, 26, 20, .2f);
+        gate(-10, 10, 26, 2, 3.6f);
+        block(2, 25.5f, 3.6f, .28f);
         block(0, 13, 8, 8, 4);
         block(6.8f, 7, 2, 3, 2);
         block(-8.6f, 17, 1.4f, 7, 3);
@@ -123,13 +133,13 @@ void Map::socket(Str a, V p, Str b, V q) {
             {Receiver, b, {q, {1.24f, 1.65f, 1.1f}}, 0, 5000}};
 }
 int Map::aim() const {
-    if (!ready())
+    if (!ready() || complete)
         return -1;
     float limit = 11;
     for (auto &b : solids)
         limit = std::min(limit, b.intersect(cam.eye, cam.forward()) + .96f);
     int id = -1;
-    for (int i : {0, 1}) {
+    for (int i = 0; i < int(pair.size()); ++i) {
         Box b = pair[i].base;
         if (seat())
             b.d = {.64f, .93f, .52f};
@@ -155,10 +165,10 @@ void Map::tick(Input &in) {
     }
     if (in.pressed['M'])
         quiet = !quiet;
-    if (in.pressed[VK_TAB] && !terminal && !seat() && !tx.active())
+    if (in.pressed[VK_TAB] && !rooms.empty() && !terminal && !seat() && !tx.active() && !boarding)
         chart = !chart;
     if (chart && !rooms.empty() && !in.pressed[VK_F2] && !in.pressed[VK_F3] && !in.pressed[VK_F4] &&
-        !in.pressed[VK_F5] && !in.pressed[VK_F6] && !in.pressed[VK_F7]) {
+        !in.pressed[VK_F5] && !in.pressed[VK_F6] && !in.pressed[VK_F7] && !in.pressed[VK_F8]) {
         in.flush();
         return;
     }
@@ -174,6 +184,8 @@ void Map::tick(Input &in) {
         load(Place::Parallel);
     if (in.pressed[VK_F6])
         load(Place::Ward);
+    if (in.pressed[VK_F8])
+        load(Place::Yard);
     if (in.pressed[VK_F7]) {
         load(Place::Ward);
         player.p = {4, 0, 35};
@@ -186,17 +198,33 @@ void Map::tick(Input &in) {
     if (final()) {
         if (place == Place::Recall && elapsed >= 63)
             load(Place::Title);
-        else if (place == Place::Title && in.pressed[VK_RETURN])
-            load(Place::Service);
+        in.flush();
+        return;
+    }
+    if (boarding > 0) {
+        boarding += step;
+        float align = ease(boarding / .84f);
+        float walk = ease((boarding - .68f) / 1.62f);
+        V threshold = trainDoor() + V{0, 1.62f, 0};
+        cam.eye = mix(approach.eye, threshold - V{0, 0, 1.2f}, align) +
+                  V{0, .027f * sinf(walk * 4 * pi), 3.8f * walk};
+        cam.yaw = remainderf(approach.yaw, 2 * pi) * (1 - align);
+        cam.pitch = approach.pitch * (1 - align) - .052f * align;
+        if (boarding >= 2.3f) {
+            load(place == Place::Service ? Place::Rail : Place::Parallel);
+            fade = 0;
+        }
         in.flush();
         return;
     }
     cam.turn(in.dx * .002f, in.dy * .002f);
     if (train()) {
-        if (in.pressed[VK_SPACE])
-            elapsed = place == Place::Rail ? (elapsed < 15 ? 15.3f : 28.f) : (elapsed < 4 ? 5.f : 16.f);
-        if (elapsed >= (place == Place::Rail ? 28 : 16))
-            load(place == Place::Rail ? Place::Works : Place::Ward);
+        if (in.pressed[VK_SPACE]) {
+            float reveal = place == Place::Rail ? 15.4f : 5.f;
+            elapsed = elapsed < reveal ? reveal : std::max(elapsed, rideEnd() - 1.f);
+        }
+        if (elapsed >= rideEnd())
+            load(place == Place::Rail ? Place::Works : Place::Yard);
         in.flush();
         return;
     }
@@ -207,7 +235,7 @@ void Map::tick(Input &in) {
         in.flush();
         return;
     }
-    if (ready() && !tx.active()) {
+    if (ready() && !complete && !tx.active()) {
         tx.wheel(in.wheel);
         if (in.pressed['R'])
             tx.cancel();
@@ -222,7 +250,9 @@ void Map::tick(Input &in) {
     }
     if (tx.active() && tx.advance(pair)) {
         tx.cancel();
-        if (pair[1].ms == 5000) {
+        if (inYard()) {
+            complete = pair[1].ms == 2000 && pair[2].ms == 3000;
+        } else if (pair[1].ms == 5000) {
             if (seat()) {
                 load(Place::Recall);
                 in.flush();
@@ -233,6 +263,10 @@ void Map::tick(Input &in) {
         }
     }
     if (!seat()) {
+        if (inYard() && complete && opening < 1) {
+            opening = std::min(1.f, opening + step * .54f);
+            yardGates();
+        }
         V stepDir = V{sinf(cam.yaw), 0, cosf(cam.yaw)} * float(in.held['W'] - in.held['S']) +
                     cam.right() * float(in.held['D'] - in.held['A']);
         player.advance(stepDir.unit() * (in.held[VK_SHIFT] ? 5.6f : 3.34f), solids);
@@ -253,16 +287,15 @@ void Map::tick(Input &in) {
             }
             if (segment == 6 && !complete)
                 p.z = std::min(p.z, 50.f);
-            if (use && p.z > 64)
-                load(Place::Rail);
         } else if (place == Place::Works) {
             if (!complete) {
                 if (!ready())
                     socket(L"정제 피스톤", {-3.2f, 1.55f, 8.32f}, L"냉각 펌프", {3.2f, 1.55f, 8.32f});
                 p.z = std::min(p.z, 8.f);
             }
-            if (use && (p - point(2, 25)).length() < 3)
-                load(Place::Parallel);
+        } else if (inYard()) {
+            if (complete && p.z > 36)
+                load(Place::Ward);
         } else if (place == Place::Ward) {
             if (!complete) {
                 if (!ready() && p.z > 16)
@@ -280,6 +313,10 @@ void Map::tick(Input &in) {
             !(place == Place::Service && segment == 5))
             ++segment;
         cam.eye = player.p + V{0, 1.62f, 0};
+        if ((place == Place::Works || place == Place::Service) && use && canBoard()) {
+            approach = cam;
+            boarding = step;
+        }
     }
     in.flush();
 }

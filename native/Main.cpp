@@ -150,7 +150,7 @@ int run(HWND win, bool smoke) {
                 PostMessageW(win, WM_LBUTTONDOWN, 0, MAKELPARAM(176, 330));
             if (frame == 2) {
                 PostMessageW(win, WM_KEYDOWN, 'W', 0);
-                io.motion(100, 40);
+                PostMessageW(win, WM_MOUSEMOVE, 0, MAKELPARAM(740, 400));
             }
             if (frame == 12)
                 PostMessageW(win, WM_KEYUP, 'W', 0);
@@ -197,6 +197,7 @@ int run(HWND win, bool smoke) {
             continue;
         }
         io.capture(g.captured());
+        io.sampleMouse();
         auto now = Clock::now();
         elapsed += std::min(.12, std::chrono::duration<double>(now - prev).count());
         prev = now;

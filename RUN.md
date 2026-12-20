@@ -1,8 +1,27 @@
 # 시간 관리국 · Windows 실행 안내
 
-## 현재 기본 버전 · 아틀라스 프롤로그
+## 현재 기본 버전 · 아틀라스 프롤로그와 Stage 1
 
-[AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행합니다. [프롤로그 조작법과 구간별 안내](Prologue/README.md)에서 이동, 전송, 구간 바로가기를 확인할 수 있습니다. 아래에는 별도 실행 파일의 조작법이 이어집니다.
+[AtlasPrologue.exe](Windows/AtlasPrologue.exe) 한 파일로 두 구간을 플레이합니다. [프롤로그](Prologue/README.md)를 마치면 타이틀에서 4초 뒤 첫 번째 방으로 넘어갑니다. Enter를 누르면 바로 이어집니다.
+
+## Flicker Stage 1 · 첫 번째 방
+
+프롤로그에서 F9를 누르거나 `AtlasPrologue.exe --stage1`을 실행하면 첫 번째 방부터 시작합니다. F2로 숙소에 돌아갈 수 있습니다. M으로 바꾼 음향 설정은 두 구간에서 유지됩니다.
+
+WASD로 이동하고 마우스로 조준합니다. 청록색 대상은 좌클릭으로 과거에, 주황색 대상은 우클릭으로 미래에 지정합니다. 두 대상을 고른 뒤 F로 동시에 시간을 옮기세요. 시선을 돌려도 선택은 유지됩니다.
+
+- E로 토마토를 먹거나 사진을 확대하고, 서랍 열기와 사원증 획득·태그를 진행합니다. 마지막에는 열린 문을 직접 통과하세요.
+- Esc로 사진을 닫거나 선택을 취소합니다. 선택이 없으면 일시 정지합니다. R로 방을 처음부터 다시 시작하고, 일시 정지 또는 완료 화면에서 Q로 종료합니다.
+- 개발용 PowerShell에서 아래 명령으로 통합본을 빌드하고 전환과 퇴실을 검증할 수 있습니다. 테스트는 숨긴 창에서 실행되며 `build/stage1-*.png`에 장면을 저장합니다.
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --target AtlasPrologue
+ctest --test-dir build -C Release -R stage1_walk --output-on-failure
+.\build\Release\AtlasPrologue.exe --stage1
+```
+
+## 기존 본편
 
 **[DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)** 한 파일을 Windows 10 또는 11 x64에서 실행합니다. 브라우저, npm, 개발 서버, 별도 게임 엔진은 사용하지 않습니다. 소스에서 빌드할 때만 아래 도구가 필요합니다. 이전 웹 버전과 그 실행 안내는 [5b40feb](https://github.com/CCK-Flicker/Flicker-MVP/tree/5b40feb7c1eb069f5612073ed1e6d524983f7aa8)에 남아 있습니다. README에 보존한 원안과 현재 조작법이 다릅니다.
 

@@ -2,8 +2,27 @@
 namespace dot {
 Str Map::hint() const {
     V p = player.p;
+    if (boarding)
+        return L"승차 중";
     if (train())
-        return L"Space   다음 풍경으로";
+        return elapsed > rideEnd() - 2 ? L"잠시 후 정차합니다"
+                                       : L"마우스   둘러보기      ·      Space   다음 풍경";
+    if (inYard()) {
+        if (complete)
+            return opening < 1 ? L"화물 인양 중" : L"들어 올린 화물 아래로 지나 거주동에 진입하세요";
+        if (tx.active())
+            return L"시간 전송 중";
+        if (tx.paired() && tx.limit(pair))
+            return L"휠   전송량 조절      ·      E   " + num(tx.limit(pair) / 1000) +
+                   L"초 전송      ·      R   선택 취소";
+        if (tx.paired())
+            return L"시간이 남은 장치를 왼쪽 버튼으로 다시 선택하세요";
+        if (tx.past >= 0)
+            return L"우클릭   시간을 받을 장치 선택   ·   이동해도 선택이 유지됩니다";
+        if (pair[1].ms > 2000 || pair[2].ms > 3000)
+            return L"초과한 장치를 좌클릭해 남는 시간을 옮기세요";
+        return L"좌클릭   시간을 뺄 장치      ·      우클릭   시간을 받을 장치      ·      Tab   배치도";
+    }
     if (terminal && !seat())
         return L"E   의자에 앉기";
     if (ready()) {
@@ -21,16 +40,16 @@ Str Map::hint() const {
                             : L"왼쪽 작업대에 접근  /  E   전송기 수령";
         if (p.z < 32)
             return L"오른쪽 화물 출입구로 이동";
-        if (p.z > 64)
+        if (canBoard())
             return L"E   정제동 급행 탑승";
         if (p.z < 47)
             return L"승강문 통과  /  철교 접근";
         return L"철교 건너 열차 앞  /  E   탑승";
     }
     if (place == Place::Works)
-        return (p - point(2, 25)).length() < 3 ? L"E   거주동 순환선 탑승"
-               : p.z > 17                      ? L"종점 표지 아래 두 문에 접근하세요"
-                                               : L"정제 장치 왼편으로 돌아 반대편 승강장으로 이동";
+        return canBoard() ? L"E   거주동 순환선 탑승"
+               : p.z > 17 ? L"순환선 승강문에 접근하세요"
+                          : L"정제 장치 왼편으로 돌아 반대편 승강장으로 이동";
     if (p.z < 16)
         return L"중앙 통로 폐쇄  /  오른쪽 우회로";
     if (p.z < 30)
@@ -39,6 +58,10 @@ Str Map::hint() const {
 }
 Str Map::line() const {
     auto t = elapsed;
+    if (inYard() && t < 5)
+        return L"거주동 승강장이 폐쇄되었습니다. 하부 집하장을 경유하십시오.";
+    if (inYard() && complete && opening < 1)
+        return L"회수 품목 037. 가족사진 207장. 전량 폐기 예정입니다.";
     if (place == Place::Service && t < 6)
         return L"윤재현 기술자님. 전 직원은 식사를 마치고 지정 구역으로 이동하십시오.";
     if (place == Place::Rail && t > 17 && t < 25)
@@ -82,16 +105,23 @@ void Map::draw(Renderer &r, const wchar_t *file) {
     s.pass = Opaque;
     s.alpha = 1;
     geometry(s);
-    float palette = train()                                               ? 4.f
+    float palette = inYard()                                              ? 4.5f
+                    : train() || boarding                                 ? 4.f
                     : final() && elapsed >= 57                            ? 7.f
                     : seat() || (cam.eye.z >= 33 && place == Place::Ward) ? 6.f
                     : place == Place::Ward                                ? 5.f
                                                                           : 3.f;
     Camera view = cam;
+    if (train()) {
+        float motion = clamp((travel(elapsed + .05f) - travel(elapsed)) * 20);
+        view.eye.y += .009f * motion * sinf(elapsed * 9);
+        view.eye.x += .024f * motion * sinf(elapsed * 2.1f);
+        view.pitch += .005f * motion * sinf(elapsed * 3.3f);
+    }
     if (place == Place::Parallel) {
         float f = ease((elapsed - 1) / 2) * (1 - ease((elapsed - 8) / 2));
         view.yaw += 1.56f * f;
-        view.fov -= f * 25;
+        view.fov -= f * 12;
     }
     r.renderScene(view, view.eye + view.forward() * 7, palette, time, [&] { overlay(r); }, file);
 }
@@ -113,6 +143,7 @@ void Map::overlay(Renderer &r) {
             if (place == Place::Title) {
                 center(282, 60, L"시 간 관 리 국");
                 center(383, 18, L"D E P A R T M E N T    O F    T I M E", 0x92a09c);
+                center(520, 16, L"01    첫 번째 방으로 이어집니다    ·    Enter  바로 시작", 0xb9cfca);
             }
         } else {
             if (t < 10)
@@ -153,18 +184,29 @@ void Map::overlay(Renderer &r) {
             text(640 + scalar(d, r.camera.right()) * f * r.sy / r.sx,
                  360 - scalar(d, r.camera.up()) * f - size * .55f, size, l.text, l.color, true);
         }
-        if (!train()) {
+        if (!train() && !boarding) {
             panel(30, 28, 390, 66, .72f);
             r.rect(30, 28, 3, 66, rust);
             text(48, 36, 12, L"037    /    시설 정비         ·         TAB  배치도", 0x9bb1ad);
-            text(48, 57, 18, L"중앙 시간 원자로를 복구하십시오.");
+            text(48, 57, 18,
+                 inYard() ? (complete ? L"하부 집하장    /    거주동 진입"
+                                      : L"하부 집하장   /   폐객차의 5초 배분")
+                          : L"중앙 시간 원자로를 복구하십시오.");
+            if (inYard() && !complete) {
+                panel(30, 98, 390, 40, .72f);
+                text(48, 107, 15, L"기록계  " + num(pair[0].ms / 1000) + L"초", cyan);
+                text(159, 107, 15, L"인양기  " + num(pair[1].ms / 1000) + L" / 2초",
+                     pair[1].ms == 2000 ? white : amber);
+                text(289, 107, 15, L"방화문  " + num(pair[2].ms / 1000) + L" / 3초",
+                     pair[2].ms == 3000 ? white : amber);
+            }
             if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
                 text(912, 76, 13, L"중앙 정비반   /   037", 0xadc6c4);
                 text(912, 99, 19, L"윤재현    기술자");
             }
             int col = aim() < 0 ? white : aim() ? amber : cyan;
             r.rect(637, 357, 6, 6, col);
-            if (ready()) {
+            if (ready() && !complete) {
                 panel(30, 507, 371, 122);
                 text(47, 520, 16, L"좌   ◀  " + (tx.past < 0 ? Str(L"역행 대상") : pair[tx.past].name),
                      cyan);
@@ -196,6 +238,16 @@ void Map::overlay(Renderer &r) {
                 for (int i = 0; i < 5; i++)
                     text(470, 263 + 41.f * i, 19, rows[i]);
             }
+        } else if (train() && (t < 3 || t > rideEnd() - 3.5f)) {
+            panel(48, 46, 296, 77, .79f);
+            text(67, 55, 14, place == Place::Rail ? L"01    정제동 급행" : L"02    거주동 순환선",
+                 casein);
+            text(67, 80, 21,
+                 t < 3                  ? L"출발"
+                 : place == Place::Rail ? L"정제동    도착"
+                                        : L"하부 집하장    임시 정차",
+                 white);
+            r.rect(48, 120, 296 * clamp(t / rideEnd()), 3, place == Place::Rail ? amber : cyan);
         } else if (place == Place::Rail && t > 15 && t < 26) {
             panel(938, 81, 263, 91);
             text(960, 90, 14, L"중앙 원자로  /  붕괴까지", casein);
@@ -223,6 +275,13 @@ void Map::overlay(Renderer &r) {
                 if (b.top() > 0)
                     r.rect(x(b.c.x - b.d.x * .5f), y(b.c.z + b.d.z * .5f), std::max(2.f, k * b.d.x),
                            std::max(2.f, k * b.d.z), 0x7c8881);
+            if (inYard()) {
+                for (int i = 0; i < 3; i++) {
+                    V p = pair[i].base.c;
+                    r.rect(x(p.x) - 6, y(p.z) - 6, 12, 12, i ? amber : cyan);
+                    text(x(p.x), y(p.z) - 29, 15, pair[i].name, i ? amber : cyan, true);
+                }
+            }
             for (size_t i = 1; i < route.size(); i++)
                 for (int p = 0; p < 80; p++) {
                     V d = mix(route[i - 1], route[i], p / 80.f);
@@ -234,13 +293,17 @@ void Map::overlay(Renderer &r) {
         }
         if (fade > 0)
             panel(0, 0, 1280, 720, clamp(fade * 2));
+        if (train())
+            panel(0, 0, 1280, 720, ease((elapsed - rideEnd() + .66f) / .66f));
     }
     if (paused) {
         panel(0, 0, 1280, 720, .91f);
         center(210, 32, L"운행 일시 정지");
+        center(397, 17, L"F9   첫 번째 방으로 이동", cyan);
         center(302, 18, L"WASD 이동   ·   Shift 달리기   ·   E 작동   ·   Tab 배치도    ·    M 음향");
         center(350, 17,
-               L"F2 숙소   /   F3 도시선   /   F4 공장   /   F5 거주선   /   F6 거주동   /   F7 의자",
+               L"F2 숙소   /   F3 도시선   /   F4 공장   /   F5 거주선   /   F8 집하장   /   F6 거주동  "
+               L" /   F7 의자",
                white);
         center(444, 18, L"Esc 계속    ·    F 현재 구역 재시작    ·    Q 종료");
     }

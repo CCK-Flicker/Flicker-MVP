@@ -53,7 +53,9 @@ struct Renderer {
     ComPtr<ID3D11PixelShader> ps;
     ComPtr<ID3D11InputLayout> layout;
     ComPtr<ID3D11VertexShader> fullscreen;
-    ComPtr<ID3D11PixelShader> finish;
+    ComPtr<ID3D11PixelShader> finish, extractLight;
+    ComPtr<ID3D11ShaderResourceView> bloom;
+    ComPtr<ID3D11RenderTargetView> bloomTarget;
     ComPtr<ID3D11ShaderResourceView> image;
     ComPtr<ID3D11RenderTargetView> buffer;
     ComPtr<ID3D11SamplerState> linear;

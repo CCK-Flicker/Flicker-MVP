@@ -1,12 +1,21 @@
 # 시간 관리국 · Department of Time
 
-**PROLOGUE**　|　Windows 10·11 x64　|　C++20 · DirectX 11
+**PROLOGUE + STAGE 1**　|　Windows 10·11 x64　|　C++20 · DirectX 11
 
 윤재현 기술자는 중앙 시간 원자로를 수리하기 위해 037호 숙소를 나선다. 출근길 열차가 어두운 터널을 벗어나면 지하 산업도시 아틀라스가 모습을 드러낸다.
 
 **[Windows 실행 파일 다운로드](https://github.com/CCK-Flicker/Flicker-MVP/raw/refs/heads/main/Windows/AtlasPrologue.exe)** · [조작법과 구간별 안내](Prologue/README.md) · [시설 평면도](Prologue/Atlas.svg)
 
-`Windows/AtlasPrologue.exe` 한 파일로 실행합니다. WASD로 이동하고 마우스로 둘러보세요. Tab으로 배치도를 열고 E로 장비를 받습니다. 좌클릭과 우클릭으로 두 대상을 지정한 뒤 휠로 시간을 조절하고 E로 전송합니다. R로 선택을 취소합니다.
+`Windows/AtlasPrologue.exe`를 실행하면 037호 숙소에서 시작합니다. 정비동과 정제 공장, 집하장을 지나 기억정합실에서 기억을 되찾으면 타이틀이 뜹니다. 4초 뒤 또는 Enter를 누르면 불 꺼진 첫 번째 방에서 깨어납니다. F9로 이 방부터 시작할 수도 있습니다.
+
+WASD로 움직이고 마우스로 조준하세요. 좌클릭은 과거, 우클릭은 미래 대상을 고릅니다.
+
+| 구간 | 시간 전송 | 상호작용 | 선택 취소 | 재시작 |
+| --- | --- | --- | --- | --- |
+| 아틀라스 프롤로그 | 휠로 양 조절 후 E | E | R | F |
+| [Stage 1 · 첫 번째 방](RUN.md) | F | E | Esc | R |
+
+Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원증을 찾아 퇴실하세요. 문을 통과하면 이번 버전이 끝납니다. F2로 숙소에 돌아갈 수 있습니다.
 
 ## 개발 기준
 
@@ -18,6 +27,9 @@
 | 숙소, 공장, 연구소, 정합실 | [Interior.cpp](Prologue/Interior.cpp) |
 | 열차, 도시와 회상 | [Rail.cpp](Prologue/Rail.cpp) |
 | 안내와 자막 | [Display.cpp](Prologue/Display.cpp) |
+| 집하장과 하역 장치 | [Yard.cpp](Prologue/Yard.cpp) |
+| 프롤로그와 첫 번째 방 연결 | [Campaign.h](Prologue/Campaign.h) |
+| Stage 1 진행, 사물, 자동 검증 | [Room.cpp](Stage1/Room.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) · [Verify.cpp](Stage1/Verify.cpp) |
 | 처음부터 끝까지 자동 이동 검증 | [Review.cpp](Prologue/Review.cpp) |
 
 Visual Studio 2022의 C++ 데스크톱 도구와 Windows SDK를 설치한 개발 환경에서 저장소 루트를 기준으로 실행합니다.
@@ -25,11 +37,15 @@ Visual Studio 2022의 C++ 데스크톱 도구와 Windows SDK를 설치한 개발
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release --target AtlasPrologue
-ctest --test-dir build -C Release -R prologue_walk --output-on-failure
+ctest --test-dir build -C Release -R "prologue_walk|stage1_walk" --output-on-failure
 .\build\Release\AtlasPrologue.exe
 ```
 
 이전 10개 층 버전은 [DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)와 [실행 안내](RUN.md)에 보존했습니다. 프롤로그는 이전 버전의 저장 파일을 사용하지 않습니다.
+
+## 설계 자료
+
+현재 첫 번째 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>
@@ -39,10 +55,6 @@ ctest --test-dir build -C Release -R prologue_walk --output-on-failure
 > **오늘의 업무 목표는 퇴근입니다.**
 
 Flicker의 싱글플레이 1인칭 3D 물리 퍼즐 게임 기획안. 프롤로그, 지하 10개 층, 세 가지 결말로 구성된다. 아래는 구현할 본편의 전체 이야기와 퍼즐 설계다.
-
-새 스테이지의 단서와 퍼즐은 두 물체의 과거·미래를 한 번에 적용하는 [공통 시간 조작 규칙](docs/stage-and-story-notes.md#공통-시간-조작)을 기준으로 설계한다.
-배치에 쓸 물건과 각 물건의 상태 변화는 [시간 조작 물체 목록](docs/temporal-objects.md)에 있다.
-세 방과 중앙 엘리베이터의 풀이 흐름은 [스테이지 2 설계 노트](docs/stage-2-elevator-flow.md)에 있다.
 
 오전 9시, 신입 직원이 첫 출근을 한다. 책상에 놓인 사원증에는 근속 일수 0일, 퇴근 횟수 0회라고 적혀 있다. 모니터 속 시계 캐릭터가 웃으며 인사한다.
 

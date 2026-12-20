@@ -81,14 +81,25 @@ void verifyMap(HWND window) {
     send();
     walk(4, 48);
     send();
-    walk(4, 67);
+    walk(4, 65);
     key('E');
+    tick(53);
+    check(g.boarding > 0 && !g.train(), "sliding doors");
+    float entry = g.boarding;
+    key(VK_ESCAPE);
+    tick(30);
+    check(g.boarding == entry, "boarding paused");
+    key(VK_ESCAPE);
+    shot(L"boarding.png");
+    tick(85);
     check(g.train(), "board");
     tick(480);
     shot(L"bore.png");
     tick(462);
     shot(L"city.png");
-    tick(790);
+    tick(666);
+    shot(L"arrival.png");
+    tick(124);
     check(g.place == Place::Works, "city exit");
     shot(L"works.png");
     key(VK_TAB);
@@ -101,9 +112,60 @@ void verifyMap(HWND window) {
     walk(2, 21);
     walk(2, 24.8f);
     key('E');
+    tick(139);
     tick(360);
     shot(L"parallel.png");
     tick(680);
+    check(g.inYard(), "yard");
+    shot(L"yard.png");
+    key(VK_TAB);
+    shot(L"map-yard.png");
+    key(VK_TAB);
+    auto allocate = [&](int from, int to, int seconds) {
+        for (int id : {from, to}) {
+            g.cam.look(g.pair[id].base.c);
+            check(g.aim() == id, "yard sightline");
+            in.left = id == from;
+            in.right = id == to;
+            tick();
+        }
+        in.wheel = seconds - g.tx.unit;
+        tick();
+        key('E');
+        check(g.tx.active(), "yard transfer");
+        while (g.tx.active()) {
+            tick();
+            check(g.pair[0].ms + g.pair[1].ms + g.pair[2].ms == 5000, "yard conservation");
+        }
+    };
+    walk(-1, 8);
+    walk(-7, 10);
+    g.cam.look({-9, 1.8f, 18});
+    shot(L"hoist.png");
+    allocate(0, 1, 5);
+    check(!g.complete, "overload");
+    allocate(1, 0, 3);
+    walk(-1, 8);
+    g.cam.look(g.pair[0].base.c);
+    in.left = true;
+    tick();
+    walk(4, 10);
+    walk(5, 18);
+    g.cam.look(g.pair[2].base.c);
+    in.right = true;
+    tick();
+    check(g.tx.limit(g.pair) == 3000, "keep selection while moving");
+    key('E');
+    tick(95);
+    check(g.complete, "yard interlock");
+    tick(120);
+    walk(4, 24);
+    g.cam.look({4, 3, 30});
+    shot(L"yard-open.png");
+    in.held['W'] = true;
+    tick(231);
+    in.held['W'] = false;
+    tick(25);
     check(g.place == Place::Ward, "ward");
     key(VK_TAB);
     shot(L"map-c.png");
@@ -136,6 +198,24 @@ void verifyMap(HWND window) {
     shot(L"title.png");
     key(VK_F7);
     check(g.place == Place::Ward && g.player.p.z >= 34 && g.complete, "chair shortcut");
-    log << "PASS travel, two rail journeys, five transfers, manual consent, recall, title" << std::endl;
+    key(VK_F8);
+    check(g.inYard() && !g.complete && g.pair[0].ms == 5000, "yard shortcut");
+    key(VK_F5);
+    key(VK_SPACE);
+    key(VK_SPACE);
+    tick(62);
+    check(g.inYard(), "skip to yard");
+    walk(4, 5);
+    walk(4, 18);
+    walk(4, 26);
+    g.cam.yaw = 0;
+    in.held['W'] = true;
+    tick(170);
+    in.held['W'] = false;
+    check(g.inYard() && g.player.p.z > 28 && g.player.p.z < 29, "closed gate blocks walking");
+    key('F');
+    check(g.inYard() && !g.complete && !g.tx.paired() && g.player.p.z == 1, "yard reset");
+    log << "PASS travel, two rail journeys, yard allocation and reversal, manual consent, recall, title"
+        << std::endl;
 }
 } // namespace dot

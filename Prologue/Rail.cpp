@@ -19,41 +19,139 @@ static void reactor(Scene &s, V c, float t) {
         }
     }
 }
+// Integral of the ramp up, cruise and brake phases, in seconds at cruising speed.
+float Map::travel(float t) const {
+    constexpr float ramp = 2.4f;
+    auto start = [](float u) {
+        u = std::max(0.f, u);
+        return u < ramp ? u * u / (2 * ramp) : u - ramp * .5f;
+    };
+    return start(t - .9f) - start(t - (rideEnd() - 1.3f - ramp));
+}
+
+static void cabin(Scene &s, V c, float open, bool local) {
+    auto box = [&](float x, float y, float z, V d, int col, float e = 0) {
+        s.box(c + V{x, y, z}, d, col, e);
+    };
+    int stripe = local ? 0x56b3ad : 0xe89a40;
+    box(0, -.12f, 0, {3.64f, .24f, 5.42f}, coal);
+    box(0, 3.16f, 0, {3.64f, .25f, 5.42f}, green);
+    box(0, 2.83f, -2.6f, {3.65f, .78f, .22f}, green);
+    box(0, 2.78f, -2.74f, {2.93f, .5f, .12f}, coal);
+    box(0, 2.52f, -2.81f, {2.92f, .038f, .03f}, stripe, .62f);
+    box(0, .38f, 2.58f, {3.6f, .78f, .2f}, green);
+    box(0, 2.93f, 2.58f, {3.6f, .4f, .2f}, green);
+    box(0, .78f, 2.45f, {3.56f, .07f, .34f}, coal);
+    for (int i = 0; i < 14; ++i)
+        box(0, .002f, -2.54f + i * .386f, {3.44f, .008f, .016f}, steel);
+    for (float a : {-1.f, 1.f}) {
+        box(1.34f * a, 1.23f, -2.59f, {.94f, 2.46f, .22f}, green);
+        box(1.34f * a, 1.35f, -2.71f, {.85f, .13f, .042f}, stripe, .42f);
+        box(1.49f * a, 2.76f, -2.75f, {.14f, .14f, .18f}, open > 0 ? cyan : amber, 1);
+        float x = a * (.44f + .88f * open);
+        box(x, 1.21f, -2.56f, {.874f, 2.43f, .1f}, 0x67746d);
+        box(x, 1.68f, -2.56f, {.61f, .94f, .13f}, coal);
+        box(x, 1.68f, -2.56f, {.53f, .86f, .14f}, 0x375657, .18f);
+        box(x - a * .39f, 1.2f, -2.56f, {.032f, 2.38f, .15f}, stripe, .45f);
+        for (int i = 0; i < 5; ++i)
+            box(x, .24f + .052f * i, -2.56f, {.51f, .024f, .14f}, coal);
+        box(1.76f * a, .34f, 0, {.17f, .72f, 5.4f}, green);
+        box(1.76f * a, 2.91f, 0, {.17f, .41f, 5.4f}, green);
+        box(1.4f * a, .43f, -.68f, {.63f, .17f, 2.87f}, coal);
+        for (int i = 0; i < 3; ++i) {
+            float z = -1.61f + .94f * i;
+            box(1.37f * a, .56f, z, {.59f, .11f, .91f}, 0x6f5035);
+            box(1.62f * a, .81f, z, {.1f, .48f, .91f}, 0x6f5035);
+        }
+        for (float z : {-2.51f, 1.21f, 2.56f})
+            box(1.74f * a, 1.56f, z, {.19f, 3.1f, .13f}, coal);
+        for (float z : {-2.18f, .94f})
+            s.rod(c + V{1.08f * a, 0, z}, c + V{1.08f * a, 3.12f, z}, .041f, rust);
+        box(.87f * a, 3.01f, 0, {.32f, .08f, 4.77f}, coal);
+        box(.87f * a, 2.96f, 0, {.17f, .028f, 4.58f}, white, .93f);
+        box(1.38f * a, .017f, 2.32f, {.76f, .018f, .09f}, stripe, .41f);
+        box(1.61f * a, 1.03f, 0, {.06f, .06f, 5.16f}, steel);
+    }
+    s.rod(c + V{-1.7f, .98f, 2.25f}, c + V{1.7f, .98f, 2.25f}, .036f, steel);
+}
+// Kept in both coordinate systems while the camera crosses the threshold.
+static void departureGate(Scene &s, V cabinCenter, float t) {
+    V p = cabinCenter + V{0, 1.62f + 5.4f * ease((t - .16f) / .89f), 5.8f};
+    s.box(p, {5.6f, 5, .18f}, green);
+    for (int i = -6; i <= 6; ++i)
+        s.box(p + V{0, i * .39f, -.1f}, {5.6f, .046f, .05f}, coal);
+    s.box(p - V{0, 0, .14f}, {3.52f, .75f, .1f}, coal);
+    for (float a : {-1.f, 1.f})
+        s.box(p + V{a * 1.46f, 0, -.22f}, {.34f, .086f, .05f}, t < .15f ? amber : cyan, .94f);
+    s.label(p - V{0, 0, .24f}, L"A T L A S    /    037", white, .26f);
+}
+void Map::platform(Scene &s) {
+    V p = trainDoor();
+    bool local = place == Place::Works;
+    cabin(s, p + V{0, 0, 2.6f}, ease((boarding - .15f) / .78f), local);
+    s.label(p + V{0, 2.78f, -.24f}, local ? L"02    거주동 순환선" : L"01    정제동 급행", white, .19f);
+    s.box(p + V{0, .014f, -.51f}, {3.3f, .02f, .13f}, rust, .45f);
+    for (float a : {-1.f, 1.f})
+        s.box(p + V{a * 2.98f, 1, 5}, {.4f, 7, 12}, coal);
+    departureGate(s, p + V{0, 0, 2.6f}, 0);
+    s.box(p + V{0, 4, 6}, {8, .5f, 15}, coal);
+    for (int i = 0; i < 4; i++)
+        for (float a : {-1.f, 1.f})
+            s.box(p + V{a * 2.5f, 1, 4.f + i * 3}, {.13f, .09f, 1}, white, .8f);
+}
 void Map::transit(Scene &s) {
     float t = elapsed;
     bool twin = place == Place::Parallel;
-    bool tunnel = !twin && t < 15;
-    s.box({0, -.23f, 0}, {3.65f, .46f, 5.4f}, coal);
-    s.box({0, 3.49f, 0}, {3.65f, .36f, 5.4f}, coal);
-    for (float a : {-1.f, 1.f}) {
-        for (float k : {0.f, 3.29f})
-            s.box({a * 1.79f, k, 0}, {.16f, .84f, 5.4f}, green);
-        for (float z : {-2.62f, 2.62f})
-            s.box({a * 1.78f, 1.6f, z}, {.17f, 3.2f, .19f}, coal);
-        s.box({0, 1.66f + a * 1.58f, 2.51f}, {3.62f, .48f, .43f}, green);
-        s.box({0, 1.5f, -2.6f}, {3.6f, 3.2f, .3f}, green);
-        if (tunnel)
-            s.rod({a * 1.1f, -.31f, 2}, {a * 1.1f, -.31f, 63}, .088f, steel);
-    }
-    if (tunnel) {
-        for (float a : {-1.f, 1.f})
-            s.box({a * 3, 1, 35}, {.5f, 7, 90}, coal);
-        s.box({0, 4.3f, 35}, {7, .5f, 90}, coal);
-        s.box({0, 1.8f, 63}, {7, 5, .5f}, coal);
-        for (int i = 0; i < 18; i++) {
-            float z = i * 4 - fmodf(t * 16, 4.f);
+    float dist = travel(t), m = twin ? dist : dist - travel(15);
+    cabin(s, {}, 1 - ease(t / .78f), twin);
+    if (t < 1.1f)
+        departureGate(s, {}, t);
+    // The tunnel mouth passes the windows, exposing the city progressively.
+    float end = twin ? 12 - dist * 12 : -m * 12;
+    if (end > -75) {
+        float farZ = std::min(73.f, end);
+        for (float a : {-1.f, 1.f}) {
+            s.box({a * 3, 1, (farZ - 78) / 2}, {.48f, 7, farZ + 78}, coal);
+            s.rod({a, -.32f, -78}, {a, -.32f, farZ}, .07f, steel);
+        }
+        s.box({0, 4.3f, (farZ - 78) / 2}, {7, .5f, farZ + 78}, coal);
+        s.box({0, -.61f, (farZ - 78) / 2}, {7, .3f, farZ + 78}, coal);
+        for (int i = 0; i < 65; i++) {
+            float z = end - i * 4;
+            if (z > 72 || z < -74)
+                continue;
             for (float a : {-1.f, 1.f}) {
                 s.box({a * 2.68f, 1.58f, z}, {.17f, 5.4f, .34f}, steel);
                 s.box({a * 2.5f, 1, z}, {.1f, .092f, .98f}, i % 4 ? white : red, .79f);
             }
             s.box({0, 3.83f, z}, {5.7f, .23f, .25f}, steel);
         }
-        return;
     }
-    float m = twin ? t : t - 15;
-    auto track = [](float z) { return V{.0085f * z * z, -.64f - .042f * z, z}; };
-    for (int j = 0; j < 47; j++) {
-        float z = 2 + j * 1.4f - fmodf(m * 10, 1.4f);
+    float stop = (travel(rideEnd()) - dist) * 12;
+    if (stop < 88) {
+        for (float a : {-1.f, 1.f}) {
+            s.box({a * 5, 1, stop + 3}, {.6f, 8, 17}, green);
+            s.box({a * 3.6f, -.3f, stop + 3}, {2.8f, .6f, 17}, steel);
+            for (int i = 0; i < 6; i++) {
+                float z = stop - 5 + i * 3;
+                s.box({a * 3, 1.96f, z}, {.32f, 4, .34f}, coal);
+                s.box({a * 2.81f, 2.21f, z}, {.065f, 1.56f, .16f}, white, .8f);
+            }
+        }
+        s.box({0, 4.1f, stop + 3}, {11, .5f, 17}, coal);
+        s.box({0, 1, stop + 10}, {10, 7, .5f}, steel);
+        s.box({0, 1.9f, stop + 9.7f}, {7, 1.2f, .16f}, coal);
+        s.label({0, 1.9f, stop + 9.5f}, twin ? L"하부 집하장   /   037" : L"정제동   /   R-07", white,
+                .48f);
+        s.box({0, 1.22f, stop + 9.57f}, {7, .06f, .04f}, twin ? cyan : amber, 1);
+    }
+    auto track = [=](float z) {
+        float bend = std::max(0.f, z - std::max(0.f, end));
+        float curve = ease((stop - 10) / 40);
+        return V{.005f * bend * bend * curve, -.64f - .042f * bend * curve, z};
+    };
+    for (int j = 0; j < 59; j++) {
+        float z = 2 + j * 1.4f - fmodf(dist * 12, 1.4f);
         V p = track(z), q = track(z + 1.4f);
         V f = (q - p).unit(), side = cross({0, 1, 0}, f).unit();
         s.add(Cube, p, side * 4.3f, {0, .42f, 0}, f * 2.34f, 0x303c3b);
@@ -62,16 +160,21 @@ void Map::transit(Scene &s) {
             V r = side * a + V{0, .37f, 0};
             s.rod(p + r, q + r, .061f, steel);
             s.rod(p + side * (2 * a), q + side * (2 * a), .07f, rust);
-            if (j % 3 == 0)
+            if ((j + int(dist * 12 / 1.4f)) % 3 == 0)
                 s.ball(p + side * (1.85f * a) + V{0, .35f, 0}, {.15f, .115f, .18f}, white, 1);
         }
     }
     s.box({0, 1, 81}, {179, 88, .3f}, white, 0, 4);
+    s.box({0, 1, -79}, {179, 88, .3f}, white, 0, 4);
+    for (float a : {-1.f, 1.f})
+        s.add(Cube, {a * 69, 1, 0}, {0, 0, -a * 164}, {0, 85, 0}, {a * .3f, 0, 0}, white, 0, 4);
     s.box({0, 34, 24}, {143, 1, 115}, coal);
     s.box({0, -36, 24}, {146, 1, 114}, coal);
     for (float side : {-1.f, 1.f}) {
-        for (int i = 0; i < 10; i++) {
-            float z = 9.7f * i - 13 - fmodf(m * 3, 9.7f);
+        for (int i = -7; i < 15; i++) {
+            float z = 9.7f * i - 13 - m * 3;
+            if (fabsf(z) > 80)
+                continue;
             float x = side * (36 + 5 * cosf(i * 2.68f));
             s.box({x, -4, z}, {9, 59, 9.57f}, 0x343e42);
             for (int k = 0; k < 4; k++)
@@ -90,9 +193,10 @@ void Map::transit(Scene &s) {
         for (int i = 0; i < 36; i++) {
             float x = fmodf(i * 2.52f + t * 3.8f, 91.f) - 45.f;
             s.box({x, y + .72f, 16 + j * 7.f}, {1.9f, .9f, 1.17f}, green);
-            s.box({x + .97f, y + .83f, 15.4f}, {.138f, .13f, .13f}, white, 1);
+            s.box({x + .97f, y + .83f, 15.4f + j * 7.f}, {.138f, .13f, .13f}, white, 1);
         }
     }
+    s.box({0, 3.94f, 53 - m * 2}, {108, .38f, 3.11f}, coal);
     for (int i = 0; i < 13; i++) {
         V p{31 - i * 4.2f - m * 2.6f, 5.4f, 53 - m * 2};
         s.box(p, {4.03f, 2.5f, 2.7f}, i ? green : rust);
@@ -182,8 +286,8 @@ void Map::film(Scene &s) {
                 s.box(p + V{0, .68f, 0}, {1.34f, 1.31f, 2.9f}, steel);
 
                 s.ball(p + V{0, 1.55f, 0}, {.74f, .476f, 1.78f}, casein);
-                s.add(Sphere, p + V{0, 1.63f, -.87f}, {-.39f, 0, 0}, {0, 0, -.47f}, {0, -.434f, 0}, casein,
-                      0, 9);
+                s.add(Sphere, p + V{0, 1.63f, -.87f}, {-.39f, 0, 0}, {0, 0, -.47f}, {0, -.434f, 0},
+                      casein, 0, 9);
                 s.box(p + V{0, 1.39f, -.92f}, {.79f, .12f, .71f}, green);
                 for (float a : {-1.f, 1.f}) {
                     s.rod(p + V{a * .29f, 1.59f, -.51f}, p + V{a * .37f, 1.57f, .32f}, .079f, stone);
