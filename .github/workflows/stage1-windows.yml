@@ -1,0 +1,57 @@
+name: Atlas Windows build
+
+on:
+  push:
+    branches:
+      - codex/graphics-time-gun
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure Release build
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build game and tests
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Run Windows tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+      - name: Print test failure details
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -LiteralPath build -Recurse -File -Filter '*failure.txt' | ForEach-Object {
+              Write-Host $_.FullName
+              Get-Content -LiteralPath $_.FullName
+          }
+
+      - name: Upload playable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtlasPrologue-Windows-x64
+          path: build/Release/AtlasPrologue.exe
+          if-no-files-found: error
+
+      - name: Upload game captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtlasPrologue-scenes
+          path: |
+            build/office-menu.png
+            build/stage1-*.png
+            build/stage2-*.png
+            build/dorm.png
+          if-no-files-found: error
+          retention-days: 14
