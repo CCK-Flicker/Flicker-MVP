@@ -10,7 +10,7 @@ void conduit(Scene &s, V a, V b, float radius, int col);
 void desk(Scene &s, V origin, float scale, float slide, float highlight);
 void shell(Scene &s, float light);
 void bench(Scene &s);
-void workstation(Scene &s, const Room &room);
+void workstation(Scene &s, const Room &room, float light);
 void exitDoor(Scene &s, const Room &room);
 inline float drawerTravel(const Room &room) {
     return .69f * ease(float(room.drawer) / Room::slide);

@@ -1,23 +1,19 @@
 # 시간 관리국 · Department of Time
 
-**PROLOGUE + STAGE 1**　|　Windows 10·11 x64　|　C++20 · DirectX 11
+**STAGE 1 + STAGE 2**　|　Windows 10·11 x64　|　C++20 · DirectX 11
 
-윤재현 기술자는 중앙 시간 원자로를 수리하기 위해 037호 숙소를 나선다. 출근길 열차가 어두운 터널을 벗어나면 지하 산업도시 아틀라스가 모습을 드러낸다.
+[Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 사무실 메뉴에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
 
-**[Windows 실행 파일 다운로드](https://github.com/CCK-Flicker/Flicker-MVP/raw/refs/heads/main/Windows/AtlasPrologue.exe)** · [조작법과 구간별 안내](Prologue/README.md) · [시설 평면도](Prologue/Atlas.svg) · [팀 개발 가이드](#팀-개발-가이드)
+1. **Stage 1 · 나무와 다리**　정면의 부서진 다리를 좌클릭하고 오른쪽 묘목을 우클릭하세요. F로 5초를 옮기면 나무가 자라고 다리가 복구됩니다. 다리를 건너 출구를 통과하세요.
+2. **Stage 2 · 토마토와 사원증**　전선과 토마토를 연결해 조명을 켜고 토마토를 먹으세요. 책상에서 사원증을 찾아 문을 통과하면 이번 버전이 끝납니다.
 
-`Windows/AtlasPrologue.exe`를 실행하면 037호 숙소에서 시작합니다. 정비동과 정제 공장, 집하장을 지나 기억정합실에서 기억을 되찾으면 타이틀이 뜹니다. 4초 뒤 또는 Enter를 누르면 불 꺼진 첫 번째 방에서 깨어납니다. F9로 이 방부터 시작할 수도 있습니다.
+WASD로 이동하고 마우스로 조준합니다. 좌클릭은 과거, 우클릭은 미래입니다. F로 전송하고 Esc로 선택을 취소하거나 일시 정지합니다. R은 현재 방 재시작, F1은 시작 화면, F9와 F10은 각 방 바로가기입니다.
 
-WASD로 움직이고 마우스로 조준하세요. 좌클릭은 과거, 우클릭은 미래 대상을 고릅니다.
-
-| 구간 | 시간 전송 | 상호작용 | 선택 취소 | 재시작 |
-| --- | --- | --- | --- | --- |
-| 아틀라스 프롤로그 | 휠로 양 조절 후 E | E | R | F |
-| [Stage 1 · 첫 번째 방](RUN.md) | F | E | Esc | R |
-
-Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원증을 찾아 퇴실하세요. 문을 통과하면 이번 버전이 끝납니다. F2로 숙소에 돌아갈 수 있습니다.
+[실행 안내](RUN.md) · [선택 구간인 아틀라스 프롤로그](Prologue/README.md)
 
 ## 팀 개발 가이드
+
+메뉴와 Stage 1은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 2의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
 
 현재 게임의 실행 대상은 **AtlasPrologue**입니다. [구간 연결](Campaign/Route.cpp)에서 플레이 순서를 정하고, 각 구간에서 좌표·소품·배경을 조합합니다. 새 구간은 [검문소 예제](Stages/Checkpoint)에서 시작할 수 있습니다.
 
@@ -25,7 +21,7 @@ Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원�
 
 앞으로 모든 기능 추가와 수정은 아래 순서로 진행합니다. 작업을 시작할 때 담당 파일을 정하고, 병합할 때 같은 기준으로 확인합니다.
 
-1. **작업 범위를 공유합니다.** 최신 `main`에서 작업별 브랜치를 만들고, 대상 구간 ID와 맡을 모듈을 팀에 알립니다. 예를 들어 `stage1 / Props / Tomato.cpp`처럼 적습니다.
+1. **작업 범위를 공유합니다.** 최신 `main`에서 작업별 브랜치를 만들고, 대상 구간 ID와 맡을 모듈을 팀에 알립니다. 예를 들어 `stage2 / Stage1/Props/Tomato.cpp`처럼 적습니다.
 2. **역할별로 파일을 나눕니다.** 아래 표에서 담당 파일을 찾습니다. 새 소품은 소품별 파일에, 새 방은 방별 폴더에 만듭니다. 배치 좌표는 `Layout`, 퍼즐 짝은 `Puzzle.cpp`, 다음 구간은 `Route.cpp`에서 관리합니다.
 3. **공용 파일은 변경을 조율합니다.** 여러 명이 같은 ID 목록이나 연결 파일을 바꿔야 한다면 먼저 ID와 연결 순서를 정하고 한 명이 취합합니다. 배포용 `Windows/` 실행 파일도 통합 담당자가 최종 빌드로 한 번만 갱신합니다.
 4. **본인 구간을 검증합니다.** 아래 빌드 명령으로 다시 빌드하고 `--start=구간ID`로 진입합니다. 관련 테스트를 실행하고, 시각 변경은 전후 화면을 남깁니다. 새 방은 앞 구간에서 들어와 다음 구간으로 나가는 것까지 확인합니다.
@@ -43,7 +39,7 @@ Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원�
 | 퍼즐과 조작 | [Puzzle.cpp](Stage1/Puzzle.cpp) · [Room.cpp](Stage1/Room.cpp) | 과거·미래의 짝, 완료 조건, 이동과 입력 처리 |
 | 안내와 화면 조합 | [Overlay.cpp](Stage1/Overlay.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) | 안내 문구, 카메라, 배경과 소품을 그리는 순서 |
 | 프롤로그 공간 | [Layout](Prologue/Layout) · [Background](Prologue/Background) | 구역별 이동 경로·충돌·진입 조건과 건축·장식. 예를 들어 집하장은 각 폴더의 `Yard.cpp`에서 작업 |
-| 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차와 회상 장면, 지도와 자막 |
+| 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차 장면, 지도와 자막 |
 | 새 구간과 연결 | [Stages](Stages) · [Route.cpp](Campaign/Route.cpp) | 구간 자체의 동작과 구간 간 이동 순서 |
 | 공통 기술 | [Input.cpp](native/Input.cpp) · [Physics.cpp](native/Physics.cpp) · [Scene.h](native/Scene.h) · [Renderer.cpp](native/Renderer.cpp) | 마우스·키보드, 충돌 계산, 그리기 명령, DirectX 출력 |
 
@@ -55,9 +51,10 @@ Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원�
 
 ```mermaid
 flowchart TD
+    menu["menu · 사무실"] --> stage1["stage1 · 나무와 다리"] --> stage2["stage2 · 토마토와 사원증"]
     service["service · 숙소와 정비동"] --> rail["rail · 열차"] --> works["works · 정제동"]
     works --> parallel["parallel · 평행 열차"] --> yard["yard · 집하장"] --> ward["ward · 거주동과 정합실"]
-    ward --> chamber["chamber · 의자"] --> recall["recall · 기억 회상"] --> title["title · 타이틀"] --> stage1["stage1 · 첫 번째 방"]
+    ward --> chamber["chamber · 의자"] --> title["title · 타이틀"] --> stage1
 ```
 
 1. [Main.cpp](Prologue/Main.cpp)가 창과 입력, 오디오를 관리하고 초당 60회 [Campaign](Campaign/Campaign.cpp)에 입력을 넘깁니다.
@@ -76,7 +73,7 @@ flowchart TD
 기본 플레이 동선에는 검문소가 없습니다. 위 예제를 연결한 뒤에는 `--start=title`로 시작하고 Enter를 눌러 검문소에 들어간 다음 E로 첫 번째 방에 진입할 수 있습니다. 기존 방의 번호나 완료 코드는 그대로 둡니다.
 
 - 새 방은 [Stages/Checkpoint](Stages/Checkpoint)를 `Stages/MyRoom`으로 복사하고 두 파일의 네임스페이스를 고유하게 바꿉니다. 폴더 안의 `.cpp` 파일은 CMake가 자동으로 찾아 `Stage_MyRoom` 빌드 대상으로 묶습니다.
-- 연결 한 줄은 **고유 ID, 구간 구현, 다음 ID, 선택 단축키** 순입니다. ID에는 영문, 숫자, `_`, `-`를 씁니다. 마지막 노드의 다음 ID는 `""`입니다. 현재 구조는 노드마다 다음 구간 하나를 갖는 단일 경로입니다.
+- 연결 한 줄은 **고유 ID, 구간 구현, 다음 ID, 선택 단축키** 순입니다. ID에는 영문, 숫자, `_`, `-`를 씁니다. 마지막 노드의 다음 ID는 `""`입니다. 각 노드는 다음 구간을 하나까지 지정합니다. 별도 진입점은 `alternateStarts`에 등록합니다.
 - ID와 단축키 중복, 끊긴 연결, 순환, 시작점에서 갈 수 없는 구간은 실행 시 검출합니다. F7은 정합실 의자 앞 이동에 예약되어 있습니다.
 - 협업할 때는 각자 자기 폴더에서 구현하고, 같은 구간 뒤에 여러 방을 추가할 경우 순서를 정한 뒤 한 사람이 연결 파일을 취합하는 편이 좋습니다.
 
@@ -102,7 +99,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 | 빠르게 확인할 부분 | 빌드 대상 | CTest 이름 |
 | --- | --- | --- |
-| Stage 1 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
+| Stage 2 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
 | 프롤로그 구역 | `PrologueProps` · `PrologueBackground` · `PrologueLayout` | `prologue_layout` · `prologue_walk` |
 | 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` |
 
@@ -115,7 +112,7 @@ cmake --build build --config Release --target ModuleTests AtlasPrologue
 ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --output-on-failure
 ```
 
-[연결 테스트](tests/Flow.cpp)는 모든 실제 ID로 직접 진입하고, 별도 경로에 검문소를 삽입해 전환과 입력 초기화를 검증합니다. [프롤로그](Prologue/Review.cpp)와 [첫 번째 방](Stage1/Verify.cpp)의 자동 플레이는 각자 담당하는 구간만 순서대로 진행합니다. 새 방의 퍼즐 풀이는 해당 방의 테스트에 추가하세요. 기존 검증은 새 퍼즐을 자동으로 풀지 않습니다.
+[연결 테스트](tests/Flow.cpp)는 모든 실제 ID로 직접 진입하고, 별도 경로에 검문소를 삽입해 전환과 입력 초기화를 검증합니다. [프롤로그](Prologue/Review.cpp)와 [두 스테이지](Stage1/Verify.cpp)의 자동 플레이는 각자 담당하는 구간만 순서대로 진행합니다. 새 방의 퍼즐 풀이는 해당 방의 테스트에 추가하세요. 기존 검증은 새 퍼즐을 자동으로 풀지 않습니다.
 
 이전 10개 층 버전은 [DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)와 [실행 안내](RUN.md)에 보존했습니다. 프롤로그는 이전 버전의 저장 파일을 사용하지 않습니다.
 
@@ -123,7 +120,7 @@ ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --
 
 [안내 방송과 시연 녹음](Audio/ElevenLabs/README.md)에는 아틀라스 프롤로그와 이전 10개 층 버전의 대본, 녹음 원본과 편집본이 있습니다. 영상 편집용 파일이며 게임에서는 자막과 합성음을 사용합니다.
 
-현재 첫 번째 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
+토마토와 사원증 방은 [Stage 1 PRD v0.2](https://github.com/CCK-Flicker/Flicker-PROD/blob/9c26679ad395181cc72f9aee113c1b23905a87a0/docs/PRD-Stage1.md)를 따릅니다. [초기 퍼즐안](docs/stage-and-story-notes.md)과 [시간 조작 물체 목록](docs/temporal-objects.md)도 보존했습니다. [Stage 2 엘리베이터](docs/stage-2-elevator-flow.md)는 설계 단계입니다.
 
 <details>
 <summary>이전 기획 원문 보기 · 결말 포함</summary>

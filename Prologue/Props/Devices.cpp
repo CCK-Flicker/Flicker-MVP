@@ -70,6 +70,19 @@ void Map::devices(Scene &s) {
                       j < 10 * pair[i].ratio() ? .81f : .08f);
             }
             for (float dy : {-.74f, .69f}) {
+                // Cast end caps, radial clamps and recessed bolt heads.
+                float sign = dy > 0 ? 1.f : -1.f;
+                V cap = p + V{0, .78f * sign * k, 0};
+                s.rod(cap, cap + V{0, sign * .053f * k, 0}, .424f * k, steel);
+                for (int j = 0; j < 8; ++j) {
+                    float a = pi * j * .25f;
+                    V out{cosf(a), 0, sinf(a)}, tangent{-sinf(a), 0, cosf(a)};
+                    V lug = p + (out * .479f + V{0, dy, 0}) * k;
+                    s.add(Cube, lug, out * (.127f * k), {0, .158f * k, 0}, tangent * (.105f * k),
+                          j % 2 ? rust : green);
+                    s.rod(lug + out * (.063f * k), lug + out * (.08f * k), .033f * k, coal);
+                    s.rod(lug + out * (.08f * k), lug + out * (.088f * k), .019f * k, casein);
+                }
                 ring(s, p + V{0, k * dy, 0}, .48f * k, .055f * k, inYard() ? col : steel,
                      inYard() ? .72f : 0, 16);
                 ring(s, p + V{0, k * dy * .914f, 0}, .482f * k, .014f * k, col, .47f, 24);
@@ -77,6 +90,17 @@ void Map::devices(Scene &s) {
             for (int j = 0; j < 4; j++) {
                 float a = pi * (.25f + .5f * j);
                 V q = p + V{cosf(a), 0, sinf(a)} * (.501f * k);
+                // The scale is visible from either approach to a transfer cylinder.
+                if (j % 2 == 0) {
+                    V tangent{-sinf(a), 0, cosf(a)};
+                    V out{cosf(a), 0, sinf(a)};
+                    s.add(Cube, q, out * (.052f * k), {0, 1.16f * k, 0}, tangent * (.112f * k), coal);
+                    for (int mark = 0; mark < 10; ++mark) {
+                        V tick = q + (out * .03f + V{0, -.51f + mark * .12f, 0}) * k;
+                        s.add(Cube, tick, out * (.011f * k), {0, .016f * k, 0},
+                              tangent * ((mark % 2 ? .051f : .09f) * k), casein);
+                    }
+                }
                 s.rod(q - V{0, .73f * k, 0}, q + V{0, .71f * k, 0}, .025f * k, steel);
                 for (float y : {-.59f, .55f})
                     s.rod(q + V{0, y * k, 0}, q + V{0, (y + .07f) * k, 0}, .044f * k, rust);

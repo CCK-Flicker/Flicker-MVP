@@ -9,27 +9,6 @@ void ring(Scene &s, V c, float r, float w, int col, float light, int n) {
         s.rod(p(i), p(i + 1), w, col, light);
     }
 }
-void photo(Scene &s, V p, float w) {
-    s.box(p, {w, w * .84f, .034f}, casein);
-    s.box(p - V{0, 0, .023f}, {w * .91f, w * .716f, .008f}, white, 0, 2);
-}
-void worker(Scene &s, V p, float yaw, bool old) {
-    V u{cosf(yaw), 0, -sinf(yaw)}, v{sinf(yaw), 0, cosf(yaw)}, h{0, 1, 0};
-    auto pt = [&](float x, float y, float z = 0) { return p + u * x + h * y + v * z; };
-    s.add(Cube, pt(0, .96f), u * .5f, h * .65f, v * .34f, old ? casein : rust);
-    s.add(Cube, pt(0, 1.11f), u * .51f, h * .055f, v * .36f, casein);
-    s.rod(pt(0, 1.15f), pt(0, 1.45f), .094f, 0x7d6349);
-    s.add(Sphere, pt(0, 1.49f), u * (-.35f), h * .451f, v * (-.371f), old ? stone : casein, 0,
-          old ? 10.f : 9.f);
-    for (float k : {-1.f, 1.f}) {
-        s.rod(pt(.24f * k, 1.2f), pt(.31f * k, .78f, .14f), .091f, rust);
-        s.rod(pt(.13f * k, .7f), pt(.13f * k, 0), .11f, green);
-        s.rod(pt(.16f * k, 1.31f, .09f), pt(.04f * k, 1.19f, .17f), .037f, coal);
-        s.rod(pt(.234f * k, 1.158f, .016f), pt(.30f * k, .915f, .09f), .095f, 0x926431);
-        s.add(Cube, pt(k * .123f, .987f, .174f), u * .148f, h * .106f, v * .03f, 0x7a5425);
-    }
-    s.rod(pt(0, 1.22f, .17f), pt(0, .67f, .17f), .014f, coal);
-}
 void pipes(Scene &s, float x, float z, float end, float y) {
     for (int j = 0; j < 4; j++) {
         float dx = x + j * .32f;
@@ -45,10 +24,8 @@ void Map::geometry(Scene &s) {
         transit(s);
         return;
     }
-    if (final()) {
-        film(s);
+    if (final())
         return;
-    }
     if (inYard()) {
         yard(s);
         devices(s);

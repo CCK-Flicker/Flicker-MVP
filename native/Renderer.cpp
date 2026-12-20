@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "PropMeshes.h"
 #include <d3dcompiler.h>
 #include <fstream>
 #include <stdexcept>
@@ -14,9 +15,6 @@ static void check(HRESULT h) {
 static const char *shader =
 #include "Shader.hlsl.inc"
     ;
-struct Vertex {
-    V p, n;
-};
 struct Params {
     XMFLOAT4X4 vp, sun;
     F4 eye, mode, clock;
@@ -90,8 +88,8 @@ void Renderer::init(HWND hwnd, bool software) {
             }
     }
     count[0] = start[1] = int(mesh.size());
-    for (int i = 0; i < 24; i++) {
-        float a = i * pi / 12, b = a + pi / 12;
+    for (int i = 0; i < 36; i++) {
+        float a = i * pi / 18, b = a + pi / 18;
         V u{cosf(a), 0, sinf(a)}, r{cosf(b), 0, sinf(b)}, y{0, 1, 0};
         tri({(u - y) * .5f, u}, {(u + y) * .5f, u}, {(r - y) * .5f, r});
         tri({(r - y) * .5f, r}, {(r + y) * .5f, r}, {(u + y) * .5f, u});
@@ -101,16 +99,17 @@ void Renderer::init(HWND hwnd, bool software) {
     start[2] = int(mesh.size());
     count[1] = start[2] - start[1];
     auto sphere = [](int i, int j) {
-        float a = i * pi / 8, b = j * pi / 10;
+        float a = i * pi / 12, b = j * pi / 16;
         V n{cosf(a) * sinf(b), cosf(b), sinf(a) * sinf(b)};
         return Vertex{n * .5f, n};
     };
-    for (int i = 0; i < 16; i++)
-        for (int j = 0; j < 10; j++) {
+    for (int i = 0; i < 24; i++)
+        for (int j = 0; j < 16; j++) {
             tri(sphere(i, j), sphere(i + 1, j), sphere(i, j + 1));
             tri(sphere(i + 1, j), sphere(i + 1, j + 1), sphere(i, j + 1));
         }
     count[2] = int(mesh.size()) - start[2];
+    appendPropMeshes(mesh, start, count);
     D3D11_BUFFER_DESC bd{};
     bd.ByteWidth = UINT(mesh.size() * sizeof(Vertex));
     bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
@@ -257,11 +256,11 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     UINT stride[] = {sizeof(Vertex), sizeof(Instance)}, offset[] = {0, 0};
     ID3D11Buffer *vb[] = {verts.Get(), instances.Get()};
     c->IASetVertexBuffers(0, 2, vb, stride, offset);
-    UINT base[4][3]{}, used = 0;
+    UINT base[4][MeshCount]{}, used = 0;
     D3D11_MAPPED_SUBRESOURCE mem{};
     check(c->Map(instances.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mem));
     for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 3; j++) {
+        for (int j = 0; j < MeshCount; j++) {
             auto &list = scene.data[i][j];
             base[i][j] = used;
             if (used + list.size() > 32768)
@@ -292,7 +291,7 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
         p.mode.y = float(index);
         XMStoreFloat4x4(&p.vp, matrix);
         c->UpdateSubresource(uniform.Get(), 0, nullptr, &p, 0, 0);
-        for (int j = 0; j < 3; j++)
+        for (int j = 0; j < MeshCount; j++)
             if (!scene.data[index][j].empty())
                 c->DrawInstanced(count[j], UINT(scene.data[index][j].size()), start[j], base[index][j]);
     };
@@ -308,7 +307,7 @@ void Renderer::renderScene(Camera view, V focus, float palette, float seconds,
     c->RSSetViewports(1, &port);
     c->OMSetRenderTargets(1, buffer.GetAddressOf(), depth.Get());
     if (palette >= 3) {
-        for (UINT i = 0; i < 5; ++i)
+        for (UINT i = 0; i < artwork.size(); ++i)
             c->PSSetShaderResources(i + 2, 1, artwork[i].GetAddressOf());
         c->PSSetSamplers(1, 1, linear.GetAddressOf());
     }

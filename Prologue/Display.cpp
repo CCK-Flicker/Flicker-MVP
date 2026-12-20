@@ -61,37 +61,17 @@ Str Map::line() const {
     if (inYard() && t < 5)
         return L"거주동 승강장이 폐쇄되었습니다. 하부 집하장을 경유하십시오.";
     if (inYard() && complete && opening < 1)
-        return L"회수 품목 037. 가족사진 207장. 전량 폐기 예정입니다.";
+        return L"화물 인양 중입니다. 통로가 열릴 때까지 기다리십시오.";
     if (place == Place::Service && t < 6)
-        return L"윤재현 기술자님. 전 직원은 식사를 마치고 지정 구역으로 이동하십시오.";
+        return L"전 직원은 식사를 마치고 지정 구역으로 이동하십시오.";
     if (place == Place::Rail && t > 17 && t < 25)
         return L"여러분의 희생으로 인류의 내일이 이어집니다.";
     if (place == Place::Parallel) {
         if (t < 4)
             return L"오른쪽 창에 객실 불빛이 비친다.";
         if (t > 10)
-            return t < 11.5f   ? L"윤재현 기술자님."
-                   : t < 14.6f ? L"현재 관측하신 현상은 시간 누출로 인한 일시적인 시각 장애입니다."
-                               : L"업무에 집중하십시오.";
-    }
-    if (place == Place::Recall) {
-        if (t < 10)
-            return L"";
-        if (t < 20)
-            return L"1,847번째 개체. 정상입니다.";
-        if (t < 30)
-            return t < 25 ? L"가족 기억은 기존 데이터를 그대로 사용합니까?"
-                          : L"그래. 지난번 것과 동일하게.";
-        if (t < 40)
-            return t < 35 ? L"원자로 안정화 완료." : L"소모된 개체는 교체하십시오.";
-        if (t < 50)
-            return t < 43   ? L"내가 다 기억할 거야."
-                   : t < 46 ? L"너희가 무슨 짓을 했는지 전부 기억할 거라고!"
-                            : L"전에도 그렇게 말씀하셨습니다.";
-        if (t > 52 && t < 56)
-            return t < 53   ? L"윤재현 기술자님."
-                   : t < 54 ? L"응답하십시오."
-                            : L"현재 원자로의 붕괴까지 6시간 14분 남았습니다.";
+            return t < 14.6f ? L"현재 관측하신 현상은 시간 누출로 인한 일시적인 시각 장애입니다."
+                             : L"업무에 집중하십시오.";
     }
     return {};
 }
@@ -99,19 +79,8 @@ void Map::draw(Renderer &r, const wchar_t *file) {
     auto &s = r.scene;
     s.clear();
     geometry(s);
-    if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
-        // Keep the portrait aligned with the ID panel as the window resizes.
-        r.resize();
-        float pixel = .51f * tanf(.96f * .5f) / 360;
-        float aspect = r.sx / r.sy;
-        s.pass = Device;
-        s.box({575 * pixel * aspect, 292 * pixel, .511f}, {66 * pixel * aspect, 66 * pixel, .002f},
-              white, 0, 8);
-        s.pass = Opaque;
-    }
     float palette = inYard()                                              ? 4.5f
                     : train() || boarding                                 ? 4.f
-                    : final() && elapsed >= 57                            ? 7.f
                     : seat() || (cam.eye.z >= 33 && place == Place::Ward) ? 6.f
                     : place == Place::Ward                                ? 5.f
                     : place == Place::Service                             ? 3.5f
@@ -143,33 +112,10 @@ void Map::overlay(Renderer &r) {
     };
     float t = elapsed;
     if (final()) {
-        if (place == Place::Title || t >= 60) {
-            r.rect(0, 0, 1280, 720, 0, 1);
-            if (place == Place::Title) {
-                center(282, 60, L"시 간 관 리 국");
-                center(383, 18, L"D E P A R T M E N T    O F    T I M E", 0x92a09c);
-                center(520, 16, L"01    첫 번째 방으로 이어집니다    ·    Enter  바로 시작", 0xb9cfca);
-            }
-        } else {
-            if (t < 10)
-                panel(0, 0, 1280, 720, ease((t - 4) / 4));
-            if (t >= 10 && t < 20)
-                r.rect(0, 0, 1280, 720, 0x083f45, .29f);
-            panel(0, 0, 1280, 63, 1);
-            panel(0, 641, 1280, 80, 1);
-            center(665, 21, line());
-            if (t >= 56 && t < 58) {
-                center(438, 21, L"기억 삭제 시술 이전의 신경 활동 감지.");
-                center(478, 25, L"개체 JH-037-1847의 자아 각성 확인.", red);
-            }
-            if (t >= 58) {
-                panel(0, 0, 1280, 720, .87f);
-                center(293, 22, L"중앙 시간 원자로를 복구하십시오.", stone);
-                r.rect(459, 308, 362 * ease((t - 58) * 2), 2, 0xf2efe1);
-                if (t > 58.65f)
-                    center(354, 32, L"그들이 빼앗은 시간을 되찾으십시오.");
-            }
-        }
+        r.rect(0, 0, 1280, 720, 0, 1);
+        center(282, 60, L"시 간 관 리 국");
+        center(383, 18, L"D E P A R T M E N T    O F    T I M E", 0x92a09c);
+        center(520, 16, L"01    나무와 다리    ·    Enter  바로 시작", 0xb9cfca);
     } else {
         for (auto &l : r.scene.labels) {
             V d = l.pos - r.camera.eye;
@@ -207,12 +153,6 @@ void Map::overlay(Renderer &r) {
                      pair[1].ms == 2000 ? white : amber);
                 text(289, 113, 15, L"방화문  " + num(pair[2].ms / 1000) + L" / 3초",
                      pair[2].ms == 3000 ? white : amber);
-            }
-            if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
-                panel(1003, 26, 172, 84, .85f);
-                text(1021, 41, 13, L"중앙 정비반   /   037", 0xadc6c4);
-                text(1021, 65, 18, L"윤재현    기술자");
-                r.rect(1182, 104, 66, 3, cyan);
             }
             int target = aim();
             if (tool || ready())

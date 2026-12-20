@@ -37,9 +37,16 @@ void Scene::actor(const Game &g, int id, int time) {
         rod(c, c + V{0, d.y * .07f, 0}, r * 1.02f, amber, .87f);
         V seed = c + V{0, d.y * .5f, 0};
         rod(seed - V{0, .02f, 0}, seed, r * .95f, 0x492e20);
-        for (float side : {-1.f, 1.f})
-            ball(seed + V{side * .087f, .113f, .021f}, {.216f, .064f, .121f}, 0x69a543);
-        float l = .1f + u * (g.stage == 10 ? 5.f : 12.f);
+        float shoot = g.tutorial ? .48f : .1f;
+        for (float side : {-1.f, 1.f}) {
+            ball(seed + V{side * .087f, shoot + .013f, .021f}, {.216f, .064f, .121f}, 0x69a543);
+            if (g.tutorial && u < .12f) {
+                V tip = seed + V{side * .24f, .31f + side * .07f, .03f};
+                rod(seed + V{0, .18f, 0}, tip, .018f, 0x678832);
+                ball(tip, {.31f, .105f, .19f}, 0x81af39);
+            }
+        }
+        float l = shoot + u * (g.tutorial ? 3.2f : g.stage == 10 ? 5.f : 12.f);
         rod(seed, seed + V{0, l, 0}, .048f + .11f * u, 0x684128);
         for (int i = 0; i < 16 && u > .02f; i++) {
             V p = seed + V{0, l * (.09f + i * .056f), 0};

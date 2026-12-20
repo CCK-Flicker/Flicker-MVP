@@ -71,8 +71,6 @@ void Map::tick(Input &in) {
     elapsed += step;
     fade = std::max(0.f, fade - step);
     if (final()) {
-        if (place == Place::Recall && elapsed >= 63)
-            exitRequested = true;
         in.flush();
         return;
     }

@@ -13,7 +13,9 @@ int Game::time(Kind k) const {
 }
 void Game::load(int n) {
     Progress progress = save;
+    const bool training = tutorial;
     *this = Game{};
+    tutorial = training;
     save = progress;
     save.stage = n;
     mode = Mode::Play;
@@ -231,7 +233,7 @@ void Game::finish() {
                              : L"근무 완료 1,847회 × 9시간 = 16,623시간 · 뒷면은 Tab");
         }
     }
-    if (stage == 1 && solved())
+    if (stage == 1 && !tutorial && solved())
         message(L"축하합니다. 추가로 발생한 천장 파손은 다음 직원이 처리합니다.");
     if (stage == 10 && b == Central)
         end(1);
@@ -258,25 +260,30 @@ void Game::play(Input &in) {
             dirty = true;
     }
     if (in.pressed[VK_ESCAPE]) {
+        if (tutorial && !tx.active() && (tx.past >= 0 || tx.future >= 0)) {
+            tx.cancel();
+            noticeTime = 0;
+            return;
+        }
         mode = Mode::Pause;
         choice = 0;
         return;
     }
-    if (in.pressed[VK_TAB]) {
+    if (!tutorial && in.pressed[VK_TAB]) {
         back = mode;
         mode = Mode::Card;
         return;
     }
-    if (in.pressed['F'] && !tx.active()) {
+    if (in.pressed[tutorial ? 'R' : 'F'] && !tx.active()) {
         load(stage);
         return;
     }
     bool rewind = tx.active() && obj[tx.past].kind == Self;
     if (!rewind)
         cam.turn(in.dx * .00042f * save.sens, in.dy * .00042f * save.sens);
-    if (!tx.active()) {
+    if (!tx.active() && !(tutorial && solved())) {
         tx.wheel(in.wheel);
-        if (in.pressed['R']) {
+        if (!tutorial && in.pressed['R']) {
             tx.cancel();
             noticeTime = 0;
         } else {
@@ -284,7 +291,7 @@ void Game::play(Input &in) {
                 select(true);
             if (in.right)
                 select(false);
-            if (in.pressed['E'])
+            if (in.pressed['E'] || (tutorial && in.pressed['F']))
                 interact();
         }
     }
@@ -355,7 +362,9 @@ void Game::play(Input &in) {
     if (player.p.z > depart + .47f && solved() && fabsf(player.p.x) < 1.86f) {
         save.done |= 1 << stage;
         dirty = true;
-        if (stage == 10)
+        if (tutorial)
+            advanceRequested = true;
+        else if (stage == 10)
             end(3);
         else if (stage == 9) {
             mode = Mode::Research;
@@ -369,9 +378,13 @@ std::vector<Str> Game::options() const {
     std::vector<Str> items;
     switch (mode) {
     case Mode::Home:
+        if (tutorial)
+            return {L"게임 시작", L"게임 종료"};
         items = {L"신규 출근", L"이어서 근무", L"업무 기록", L"환경설정", L"게임 종료"};
         break;
     case Mode::Pause:
+        if (tutorial)
+            return {L"계속하기", L"다시 시작"};
         items = {L"계속 근무", L"현재 층 재시작", L"사원증", L"환경설정", L"메인 화면"};
         break;
     case Mode::Settings:
@@ -442,6 +455,13 @@ void Game::menu(Input &in) {
     int c = choice;
     choice = 0;
     sound = Click;
+    if (tutorial && mode == Mode::Home) {
+        if (c == 0)
+            advanceRequested = true;
+        else
+            quit = true;
+        return;
+    }
     if (mode == Mode::Settings) {
         if (c == 0)
             save.muted = !save.muted;

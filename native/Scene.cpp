@@ -33,12 +33,15 @@ void Scene::box(V p, V d, int col, float light, float style) {
 void Scene::ball(V c, V d, int col, float glow) {
     add(Sphere, c, {d.x, 0, 0}, {0, d.y, 0}, {0, 0, d.z}, col, glow);
 }
-void Scene::rod(V a, V b, float radius, int col, float glow) {
+void Scene::model(Mesh shape, V c, V d, int col, float style) {
+    add(shape, c, {d.x, 0, 0}, {0, d.y, 0}, {0, 0, d.z}, col, 0, style);
+}
+void Scene::rod(V a, V b, float radius, int col, float glow, float style) {
     V y = b - a;
     if (y.length() < .0001f)
         return;
     V x = cross(y, fabsf(y.unit().y) > .95f ? V{1, 0, 0} : V{0, 1, 0}).unit(), z = cross(x, y).unit();
-    add(Cylinder, (a + b) * .5f, x * (radius * 2), y, z * (radius * 2), col, glow);
+    add(Cylinder, (a + b) * .5f, x * (radius * 2), y, z * (radius * 2), col, glow, style);
 }
 void Scene::label(V p, Str s, int col, float size) {
     if (pass == Opaque)

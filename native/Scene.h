@@ -8,7 +8,33 @@ struct Instance {
     F4 pos, x, y, z, color;
 };
 enum Pass { Opaque, Shell, Ghost, Device };
-enum Mesh { Cube, Cylinder, Sphere };
+enum Mesh {
+    Cube,
+    Cylinder,
+    Sphere,
+    Planter,
+    Saucer,
+    Cup,
+    Shade,
+    Knob,
+    Grip,
+    Fruit,
+    Leaf,
+    Pillow,
+    Quilt,
+    Drape,
+    Roll,
+    Crystal,
+    Icicle,
+    Coat,
+    MeshCount
+};
+// Material indices shared with Shader.hlsl.inc.
+namespace finish {
+constexpr float plaid = 13, mountainPrint = 14, orbitPrint = 15, rug = 16;
+constexpr float clay = 17, glaze = 18, skin = 19, foliage = 20, cloth = 21, leather = 22, painted = 23,
+                paper = 24, earth = 25, brass = 26, crust = 27, rubber = 28;
+} // namespace finish
 struct Label {
     V pos;
     Str text;
@@ -16,7 +42,7 @@ struct Label {
     float size;
 };
 struct Scene {
-    std::vector<Instance> data[4][3];
+    std::vector<Instance> data[4][MeshCount];
     std::vector<Label> labels;
     // xyz = world position, w = signed charge (past / future).
     std::array<F4, 3> cellLights{};
@@ -44,7 +70,8 @@ struct Scene {
     }
     void add(Mesh shape, V center, V x, V y, V z, int col, float light = 0, float style = 0);
     void box(V p, V size, int col, float glow = 0, float style = 0);
-    void rod(V a, V b, float radius, int col, float glow = 0);
+    void model(Mesh shape, V center, V size, int col, float style = 0);
+    void rod(V a, V b, float radius, int col, float glow = 0, float style = 0);
     void ball(V c, V size, int col, float glow = 0);
     void label(V p, Str s, int col = 0xe8e4d8, float size = .28f);
     void office(const Game &g);

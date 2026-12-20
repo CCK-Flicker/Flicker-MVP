@@ -64,14 +64,11 @@ void Scene::office(const Game &g) {
             return m + V{.144f * cosf(j * pi / 14), .144f * sinf(j * pi / 14), 0};
         };
         rod(ring(i), ring(i + 1), .009f, cyan, 1);
-        if (i >= 17 && i <= 23)
-            rod(m + (ring(i) - m) * .5f, m + (ring(i + 1) - m) * .5f, .006f, cyan, 1);
+        if (i % 7 == 0)
+            rod(ring(i), m + (ring(i) - m) * .82f, .006f, cyan, 1);
     }
-    for (float a : {-1.f, 1.f}) {
-        rod(m + V{0, .026f, 0}, m + V{a * .078f, .096f, 0}, .007f, cyan, 1);
-        rod(m + V{a * .045f, -.012f, 0}, m + V{a * .045f, .011f, 0}, .008f, cyan, 1);
-        rod(m + V{a * .14f, 0, 0}, m + V{a * .205f, .05f, 0}, .009f, cyan, 1);
-    }
+    rod(m, m + V{-.085f, 0, 0}, .009f, cyan, 1);
+    rod(m, m + V{0, .108f, 0}, .007f, cyan, 1);
     label({-2.55f, 1.478f, 3.135f},
           reset                 ? L"최초 출근 안내 1,849회"
           : boss                ? L"정산 대기 중"

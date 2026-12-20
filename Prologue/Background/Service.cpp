@@ -17,7 +17,72 @@ static void hallway(Scene &s, float center, float start) {
             s.label(p + V{-.12f * side, .11f, 0}, num(37 + i * 2 + (side > 0)), casein, .18f);
         }
 }
+static void bunk(Scene &s) {
+    // Quilt and turned-back hem. The mattress base is also the collision volume.
+    s.model(Quilt, {-3.7f, .802f, .92f}, {1.46f, .244f, 1.99f}, 0x3a5060, finish::plaid);
+    s.model(Quilt, {-3.7f, .867f, 1.82f}, {1.49f, .243f, .235f}, 0x728884, finish::cloth);
+    for (float x : {-3.99f, -3.41f}) {
+        float tilt = x < -3.7f ? .046f : .087f;
+        s.add(Pillow, {x, .908f, 2.248f}, {.616f, 0, x < -3.7f ? .059f : -.024f}, {0, .267f, -tilt},
+              {0, tilt, .561f}, 0xb3a88d, 0, finish::cloth);
+    }
+    // Recessed luggage fronts, stitched straps, buckles and carry handles.
+    s.box({-3.012f, .32f, 1.25f}, {.04f, .612f, 2.71f}, coal);
+    for (float z : {.62f, 1.9f}) {
+        s.box({-3.04f, .293f, z}, {.197f, .48f, 1.16f}, z < 1 ? 0x83452e : 0x496057, 0, finish::leather);
+        s.box({-2.938f, .374f, z}, {.012f, .02f, 1.15f}, coal);
+        for (float side : {-1.f, 1.f}) {
+            float strap = z + side * .398f;
+            s.box({-2.929f, .289f, strap}, {.029f, .484f, .076f}, 0x412e28);
+            s.box({-2.907f, .363f, strap}, {.023f, .093f, .105f}, 0xb58a52);
+            s.box({-2.891f, .363f, strap}, {.01f, .053f, .071f}, coal);
+            s.box({-2.916f, .282f, z + side * .122f}, {.079f, .049f, .04f}, steel);
+        }
+        s.rod({-2.88f, .282f, z - .13f}, {-2.88f, .282f, z + .13f}, .021f, coal);
+    }
+    s.add(Cube, {-2.22f, .004f, .53f}, {1.22f, 0, 0}, {0, 0, -2.44f}, {0, .012f, 0}, 0x853e2b, 0,
+          finish::rug);
+    // Bunched curtains narrow at the woven ties, clear of the sill.
+    s.rod({-4.13f, 2.8f, -.18f}, {-4.13f, 2.8f, 3.08f}, .027f, steel);
+    for (float side : {-1.f, 1.f}) {
+        float center = 1.48f + side * 1.265f;
+        s.model(Drape, {-4.133f, 1.949f, center}, {.254f, 1.674f, .652f}, 0x315951, finish::cloth);
+        for (int i = -2; i <= 2; ++i)
+            s.rod({-4.13f, 2.8f, center + i * .134f}, {-4.13f, 2.8f, center + i * .134f + .032f}, .047f,
+                  0xa57842, 0, finish::brass);
+        s.model(Pillow, {-4.122f, 1.8f, center}, {.166f, .077f, .303f}, 0xb08243, finish::cloth);
+    }
+}
+
+static void keepsakes(Scene &s) {
+    s.box({-2.895f, 2.06f, 3.827f}, {.52f, .79f, .038f}, 0x543925, 0, 1);
+    s.box({-2.895f, 2.06f, 3.801f}, {.47f, .735f, .016f}, white, 0, finish::mountainPrint);
+    for (int i = 0; i < 2; ++i) {
+        float z = .36f + i * 1.39f;
+        s.box({1.46f, 2.05f, z}, {.066f, 1.54f, 1.1f}, coal);
+        s.add(Cube, {1.417f, 2.05f, z}, {0, 0, 1.04f}, {0, 1.48f, 0}, {-.022f, 0, 0}, white, 0,
+              i ? finish::orbitPrint : finish::mountainPrint);
+    }
+    // Envelopes left on the desk, a pencil and a small cutting in a clay pot.
+    for (int i = 0; i < 3; ++i)
+        s.add(Cube, {-1.468f, .911f + .007f * i, 3.073f}, {.34f, 0, .047f * (i - 1)}, {0, .007f, 0},
+              {-.03f * (i - 1), 0, .226f}, i == 1 ? 0x997347 : 0xe3ce9f);
+    s.box({-1.358f, .931f, 3.157f}, {.045f, .006f, .052f}, rust);
+    s.rod({-1.63f, .942f, 3.09f}, {-1.391f, .942f, 2.986f}, .012f, green);
+    V pot{-1.482f, .91f, 3.436f};
+    s.model(Planter, pot + V{0, .094f, 0}, {.264f, .193f, .264f}, 0xb45a36, finish::clay);
+    s.rod(pot + V{0, .164f, 0}, pot + V{0, .174f, 0}, .111f, coal);
+    for (int i = 0; i < 9; ++i) {
+        float a = i * 2.4f;
+        V leaf{cosf(a) * .21f, .13f + i * .032f, sinf(a) * .21f};
+        V across{-sinf(a), 0, cosf(a)};
+        s.add(Leaf, pot + V{0, .162f, 0} + leaf * .5f, leaf, cross(across, leaf).unit() * .182f,
+              across * .117f, i % 2 ? 0x668646 : 0x47613b, 0, finish::foliage);
+    }
+}
 static void quarters(Scene &s) {
+    bunk(s);
+    keepsakes(s);
     // Articulated reading lamp, mounted at the edge of the bunk.
     V foot{-2.88f, .93f, 3.59f}, joint{-2.94f, 1.54f, 3.53f}, neck{-2.73f, 1.69f, 3.21f};
     s.rod(foot - V{0, .03f, 0}, foot, .126f, coal);
@@ -28,10 +93,7 @@ static void quarters(Scene &s) {
     }
     for (V p : {foot, joint, neck})
         s.ball(p, {.073f, .073f, .073f}, rust);
-    for (int i = 0; i < 8; ++i) {
-        V p = neck - V{0, i * .018f, 0};
-        s.rod(p, p - V{0, .019f, 0}, .068f + i * .014f, i == 7 ? rust : green);
-    }
+    s.model(Shade, neck - V{0, .071f, 0}, {.333f, .151f, .333f}, green, finish::painted);
     s.ball(neck - V{0, .145f, 0}, {.211f, .09f, .211f}, 0xffcf85, 1);
     // Window hardware, draw cords and a folded blanket.
     for (float z : {.085f, 1.49f, 2.913f})
@@ -42,21 +104,29 @@ static void quarters(Scene &s) {
         s.ball({-4.248f, 1.79f, z}, {.04f, .057f, .04f}, rust);
     }
     for (int i = 0; i < 3; ++i)
-        s.box({-3.67f, .94f + .066f * i, .4f}, {1.167f, .074f, .64f - i * .023f}, 0x526b64);
+        s.model(Pillow, {-3.67f, .943f + .055f * i, .4f}, {1.167f, .088f, .64f - i * .023f}, 0x526b64,
+                finish::cloth);
     for (float z : {.24f, .30f}) {
-        s.box({-3.67f, 1.111f, z}, {1.135f, .008f, .031f}, casein);
-        s.box({-3.085f, 1.01f, z}, {.009f, .175f, .031f}, casein);
+        s.box({-3.67f, 1.091f, z}, {1.116f, .008f, .022f}, casein);
     }
     // Coat rail, collar, reflective cuffs and breast pockets.
     s.rod({-1.74f, 2.65f, 3.77f}, {-1.08f, 2.65f, 3.77f}, .031f, steel);
     s.rod({-1.42f, 2.65f, 3.77f}, {-1.42f, 2.35f, 3.72f}, .017f, coal);
     for (float sign : {-1.f, 1.f}) {
+        s.rod({-1.42f, 2.504f, 3.729f}, {-1.42f + sign * .242f, 2.385f, 3.72f}, .016f, 0x75502e);
+        s.ball({-1.42f + sign * .205f, 2.292f, 3.735f}, {.244f, .214f, .192f}, rust);
+        s.box({-1.42f + sign * .144f, 1.541f, 3.645f}, {.181f, .248f, .041f}, 0x925826);
+        s.box({-1.42f + sign * .144f, 1.64f, 3.618f}, {.19f, .061f, .018f}, rust);
+        for (float y : {1.64f, 2.112f})
+            s.ball({-1.42f + sign * .14f, y, 3.602f}, {.022f, .022f, .013f}, steel);
         V collar{-1.42f + sign * .119f, 2.36f, 3.64f};
         s.rod(collar, {-1.42f, 2.21f, 3.618f}, .036f, 0x784421);
         s.box({-1.42f + sign * .135f, 2.064f, 3.643f}, {.167f, .153f, .049f}, 0x926035);
         s.box({-1.42f + sign * .135f, 2.115f, 3.615f}, {.174f, .05f, .012f}, rust);
         s.rod({-1.42f + sign * .34f, 1.62f, 3.72f}, {-1.42f + sign * .35f, 1.56f, 3.72f}, .094f, casein);
     }
+    s.box({-1.42f, 2.147f, 3.585f}, {.031f, .068f, .018f}, steel);
+    s.box({-1.42f, 1.298f, 3.645f}, {.543f, .045f, .048f}, 0x80502a);
     // Light the doorway without obstructing the route.
     s.box({0, 2.897f, 3.825f}, {2.05f, .18f, .235f}, coal);
     s.box({0, 2.876f, 3.698f}, {1.68f, .043f, .032f}, white, .88f);
@@ -68,24 +138,21 @@ void Map::serviceArt(Scene &s) {
     hallway(s, 0, 4);
     quarters(s);
     b({-3.7f, .698f, 1.25f}, {1.35f, .24f, 2.75f}, stone);
-    b({-3.7f, .881f, 2.29f}, {1.18f, .23f, .53f}, casein);
-    for (int j = 0; j < 11; j++)
-        b({-3.7f, .84f, .036f + j * .172f}, {1.32f, .127f, .17f}, 0x596369);
     b({-4.46f, 1.85f, 1.5f}, {.16f, 1.72f, 3.21f}, coal);
     s.add(Cube, {-4.354f, 1.85f, 1.5f}, {0, 0, -2.98f}, {0, 1.51f, 0}, {.02f, 0, 0}, white, 0, 3);
     for (int i = 0; i < 7; i++)
         b({-4.29f, 2.54f - .063f * i, 1.5f}, {.06f, .042f, 3}, steel);
-    b({-2.13f, .867f, 3.35f}, {1.79f, .075f, 1.11f}, steel);
-    photo(s, {-2, 1.16f, 3.19f}, .61f);
+    s.box({-2.13f, .867f, 3.35f}, {1.79f, .075f, 1.11f}, 0x784a2d, 0, 1);
     b({-2.23f, 1.956f, 3.834f}, {.72f, .88f, .048f}, casein);
     s.label({-2.23f, 2.18f, 3.792f}, L"지상 복귀  /  24", coal, .068f);
     for (int i = 0; i < 30; i++)
         b({-2.51f + .093f * (i % 7), 2.05f - .094f * (i / 7), 3.797f}, {.058f, .053f, .023f},
           i == 23 ? red : stone);
     b({-3.61f, 1.42f, 3.44f}, {1.04f, 2.84f, .79f}, green);
-    b({-1.42f, 1.84f, 3.74f}, {.53f, 1.14f, .16f}, rust);
+    s.model(Coat, {-1.42f, 1.84f, 3.74f}, {.56f, 1.14f, .191f}, 0xad6828, finish::cloth);
     for (float side : {-1.f, 1.f})
-        s.rod({-1.42f + side * .26f, 2.24f, 3.73f}, {-1.42f + side * .37f, 1.38f, 3.72f}, .091f, rust);
+        s.add(Coat, {-1.42f + side * .315f, 1.81f, 3.73f}, {.194f, 0, 0}, {-side * .11f, .86f, 0},
+              {0, 0, .199f}, 0xad6828, 0, finish::cloth);
     for (int side : {-1, 1}) {
         b({side * 1.04f, 1.51f, 3.85f}, {.115f, 3.05f, .24f}, coal);
         b({-3.62f + side * .24f, 1.41f, 3.028f}, {.452f, 2.62f, .065f}, 0x52605a);

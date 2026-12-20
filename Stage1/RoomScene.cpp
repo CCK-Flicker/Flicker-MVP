@@ -6,7 +6,7 @@ void Room::compose(Scene &s, float light) const {
     s.clear();
     shell(s, light);
     s.at(layout.bench, bench);
-    s.at(layout.desk, [&](Scene &local) { workstation(local, *this); });
+    s.at(layout.desk, [&](Scene &local) { workstation(local, *this, light); });
     exitDoor(s, *this);
     for (auto &slot : layout.props)
         s.at(slot.center, [&](Scene &local) { slot.prop->draw(local, *this); });

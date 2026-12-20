@@ -39,6 +39,8 @@ void Renderer::text(float x, float y, float size, const Str &s, int rgb, bool bo
                      {x - (centered ? 700.f : 0), y, x + 700, y + size * 3}, brush.Get());
 }
 Str Game::goal() const {
+    if (tutorial && solved())
+        return L"복구된 다리를 건너 반대편 출구로 이동하세요";
     if (solved())
         return stage == 0    ? L"열린 벽을 지나 교육 시설로 이동하세요"
                : stage == 10 ? L"퇴근 게이트를 직접 통과하세요"
@@ -47,6 +49,17 @@ Str Game::goal() const {
     case 0:
         return stamp ? L"기록기 옆 T-01을 조준하고 E" : L"왼쪽 책상의 출근 기록기를 조준하고 E";
     case 1:
+        if (tutorial) {
+            if (tx.active())
+                return L"다리 복구 중  ·  나무가 자라고 있습니다";
+            if (tx.past == find(Plant) || tx.future == find(Bridge))
+                return L"Esc로 선택 취소 후 다리를 좌클릭하세요";
+            if (tx.past < 0)
+                return L"정면의 부서진 다리를 조준하고 좌클릭하세요";
+            if (tx.future < 0)
+                return L"오른쪽 화분의 묘목을 조준하고 우클릭하세요";
+            return L"F로 다리에서 묘목으로 " + num(available() / 1000) + L"초를 보내세요";
+        }
         return L"다리를 되돌려 화분에 5초를 보내세요";
     case 2:
         return L"상자 위로 점프해 상자와 상층 벽시계를 연결하세요";
@@ -127,6 +140,8 @@ Str Game::line() const {
             L"그런데 나는 더 좋은 방법을 찾았어. 누군가가 대신 살아주는 거야."};
         return boss[std::min(4, int(t / 2.6f))];
     }
+    if (tutorial)
+        return {};
     if (t > 8.8f)
         return L"";
     if (stage == 0)
@@ -179,11 +194,13 @@ void Renderer::hud(const Game &g) {
         rect(32, 27, 475, 82, ink, .85f);
         rect(32, 27, 3, 82, mint);
         text(50, 39, 14,
+             g.tutorial ? L"STAGE 01    /    나무와 다리" :
              (g.stage ? L"B" + two(g.stage) : L"지상") + L"    /    " + g.department() + L"    ·    " +
                  g.title(),
              sage, true);
         text(50, 67, 16, g.goal(), ivory, true);
-        int id = g.target();
+        bool bridgeReady = g.tutorial && g.solved();
+        int id = bridgeReady ? -1 : g.target();
         rect(636, 356, 8, 8, 0x051512, .7f);
         rect(638, 358, 4, 4, ivory);
         if (id >= 0) {
@@ -197,7 +214,7 @@ void Renderer::hud(const Game &g) {
             rect(662, 379, 276, 40, ink, .89f);
             text(676, 387, 16, s, g.enabled(id) || o.control() ? ivory : orange, true);
         }
-        if (g.tool) {
+        if (g.tool && !bridgeReady) {
             rect(32, 507, 355, 161, ink, .9f);
             text(50, 520, 13, L"T–01    /    동시 시간 전송", sage, true);
             auto side = [&](int target, bool reverse, float y) {
@@ -214,7 +231,7 @@ void Renderer::hud(const Game &g) {
                       (g.tx.future >= 0 && g.obj[g.tx.future].hours());
             text(50, 611, 16,
                  L"휠  " + two(q) + (hr ? L"시간" : L"초") + L"      " +
-                     (n               ? L"[ E ]  전송 가능"
+                     (n               ? (g.tutorial ? L"[ F ]  전송 가능" : L"[ E ]  전송 가능")
                       : g.tx.active() ? L"동시 전송 중…"
                                       : L"대기 중"),
                  n ? mint : ivory, true);
@@ -225,6 +242,7 @@ void Renderer::hud(const Game &g) {
         }
         rect(207, 681, 702, 31, ink, .75f);
         text(558, 686, 14,
+             g.tutorial ? L"WASD 이동     마우스 시점     F 전송     Esc 선택 취소 / 정지     R 다시 시작" :
              L"WASD 이동    Shift 달리기    Space 점프    E 실행    R 선택 취소    F 초기화    Tab 기록 "
              L"   Esc 정지",
              ivory, true, true);
@@ -317,12 +335,14 @@ void Renderer::hud(const Game &g) {
             rect(85, y, 328, 51, ivory);
         text(107, y + 11, 19, items[i],
              selected                                         ? ink
-             : !g.save.shifts && i == 1 && mode == Mode::Home ? 0x81978d
+             : !g.tutorial && !g.save.shifts && i == 1 && mode == Mode::Home ? 0x81978d
                                                               : ivory,
              true);
         if (selected)
             text(369, y + 10, 19, L"→", ink, true);
     }
-    text(90, 655, 14, L"↑ ↓  선택     Enter  확인     /     T–01", sage, true);
+    text(90, 655, 14, g.tutorial && mode == Mode::Pause ? L"Esc  계속하기      F1  시작 화면      Q  종료"
+                                                        : L"↑ ↓  선택     Enter  확인     /     T–01",
+         sage, true);
 }
 } // namespace dot

@@ -2,7 +2,7 @@
 #include "../native/Renderer.h"
 #include "../native/Input.h"
 namespace dot {
-enum class Place { Service, Rail, Works, Parallel, Yard, Ward, Chamber, Recall, Title };
+enum class Place { Service, Rail, Works, Parallel, Yard, Ward, Chamber, Title };
 struct Sector {
     const wchar_t *name;
     float x1, z1, x2, z2;
@@ -24,7 +24,7 @@ struct Map {
     bool tool = false, paused = false, chart = false, quiet = false, complete = false, terminal = false;
     bool train() const { return place == Place::Rail || place == Place::Parallel; }
     bool seat() const { return place == Place::Chamber; }
-    bool final() const { return place == Place::Recall || place == Place::Title; }
+    bool final() const { return place == Place::Title; }
     bool ready() const { return pair.size() >= 2; }
     bool inYard() const { return place == Place::Yard; }
     V trainDoor() const { return place == Place::Service ? V{4, 0, 67.25f} : V{2, 0, 25.5f}; }
@@ -61,7 +61,6 @@ struct Map {
     void overlay(Renderer &);
     void transit(Scene &);
     void archive(Scene &);
-    void film(Scene &);
     int aim() const;
 };
 void loadArt(Renderer &);
@@ -73,6 +72,4 @@ inline V point(float x, float z) {
 }
 void pipes(Scene &, float x, float z, float end, float y);
 void ring(Scene &, V, float, float, int, float light = 0, int count = 48);
-void worker(Scene &, V, float, bool = false);
-void photo(Scene &, V, float);
 } // namespace dot
