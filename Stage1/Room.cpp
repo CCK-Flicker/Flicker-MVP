@@ -78,7 +78,7 @@ void Room::tick(Input &in) {
     time += step;
     since += step;
     noticeTime -= step;
-    view.turn(key.dx * .002f, key.dy * .002f);
+    view.turn(key.dx * key.lookScale * .002f, key.dy * key.lookScale * .002f);
     V side = view.right();
     V wish = side * float(key.held['D'] - key.held['A']) +
              cross(side, {0, 1, 0}) * float(key.held['W'] - key.held['S']);

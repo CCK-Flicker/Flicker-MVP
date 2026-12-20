@@ -1,4 +1,5 @@
 #include "Campaign.h"
+#include "Title.h"
 #include <stdexcept>
 #include <unordered_set>
 
@@ -56,6 +57,10 @@ void Campaign::load(const std::string &id) {
         auto next = std::get<StageFactory>(node.content)();
         if (!next)
             throw std::runtime_error("Stage creation failed: " + id);
+        if (auto title = dynamic_cast<Title *>(next.get())) {
+            title->muted = map.quiet;
+            title->sensitivity = sensitivity;
+        }
         stage = std::move(next);
     }
     index = size_t(&node - route.nodes.data());
@@ -70,6 +75,8 @@ void Campaign::loseFocus() {
         map.paused = true;
 }
 void Campaign::tick(Input &in) {
+    in.lookScale = sensitivity / 5.f;
+    openGithub = false;
     for (const auto &node : route.nodes) {
         if (node.shortcut && in.pressed[node.shortcut]) {
             load(node.id);
@@ -87,7 +94,15 @@ void Campaign::tick(Input &in) {
     if (stage) {
         if (in.pressed['M'])
             map.quiet = !map.quiet;
-        stage->tick(in);
+        if (auto title = dynamic_cast<Title *>(stage.get())) {
+            title->muted = map.quiet;
+            title->sensitivity = sensitivity;
+            title->tick(in);
+            map.quiet = title->muted;
+            sensitivity = title->sensitivity;
+            openGithub = title->github;
+        } else
+            stage->tick(in);
     } else if (!map.exitRequested)
         map.tick(in);
     if (complete() && !current().next.empty()) {

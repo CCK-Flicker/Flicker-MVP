@@ -5,8 +5,10 @@
 namespace dot::stage1 {
 void verify(HWND window, bool shots) {
     Renderer renderer;
-    if (shots)
+    if (shots) {
         renderer.init(window, true);
+        loadArt(renderer);
+    }
     Campaign game;
     Input in;
     int completions = 0;
@@ -14,9 +16,25 @@ void verify(HWND window, bool shots) {
         if (!ok)
             throw std::runtime_error(what);
     };
-    require(game.current().id == "menu" && !game.capture(), "office menu");
-    if (shots)
-        game.draw(renderer, L"office-menu.png");
+    require(game.current().id == "menu" && !game.capture(), "reactor menu");
+    if (shots) {
+        game.draw(renderer, L"reactor-menu.png");
+        in.pressed[VK_DOWN] = in.pressed[VK_RETURN] = true;
+        game.tick(in);
+        game.draw(renderer, L"settings.png");
+        in.pressed[VK_DOWN] = in.pressed[VK_RIGHT] = true;
+        game.tick(in);
+        game.draw(renderer, L"settings-sensitivity.png");
+        in.pressed[VK_LEFT] = true;
+        game.tick(in);
+        in.pressed[VK_ESCAPE] = true;
+        game.tick(in);
+        in.pressed[VK_UP] = true;
+        game.tick(in);
+        for (int i = 0; i < 450; ++i)
+            game.tick(in);
+        game.draw(renderer, L"reactor-near.png");
+    }
     in.pressed[VK_RETURN] = true;
     game.tick(in);
     require(game.current().id == "tutorial" && game.capture(), "menu -> bridge");

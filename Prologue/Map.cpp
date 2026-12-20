@@ -88,7 +88,7 @@ void Map::tick(Input &in) {
         in.flush();
         return;
     }
-    cam.turn(in.dx * .002f, in.dy * .002f);
+    cam.turn(in.dx * in.lookScale * .002f, in.dy * in.lookScale * .002f);
     if (train()) {
         if (in.pressed[VK_SPACE]) {
             float reveal = place == Place::Rail ? 15.4f : 5.f;

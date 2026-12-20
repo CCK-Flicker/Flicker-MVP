@@ -29,7 +29,7 @@ function(content_module target folder)
     target_link_libraries(GameContent PRIVATE ${target})
 endfunction()
 
-add_library(GameContent STATIC Campaign/Campaign.cpp Campaign/Route.cpp)
+add_library(GameContent STATIC Campaign/Campaign.cpp Campaign/Route.cpp Campaign/Title.cpp Campaign/Terminal.cpp)
 target_link_libraries(GameContent PUBLIC TimeRuntime)
 add_subdirectory(Prologue)
 add_subdirectory(Stage1)

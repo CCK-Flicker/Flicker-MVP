@@ -6,12 +6,10 @@ namespace dot {
 struct Opening final : Stage {
     Game game;
 
-    explicit Opening(bool training = false) {
+    Opening() {
         game.tutorial = true;
-        game.load(training ? 1 : 0);
+        game.load(1);
         game.sound = Silent;
-        if (!training)
-            game.mode = Mode::Home;
     }
     void tick(Input &in) override {
         game.sound = Silent;

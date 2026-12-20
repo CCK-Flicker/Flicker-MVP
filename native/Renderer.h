@@ -37,6 +37,7 @@ struct Renderer {
     ComPtr<ID2D1RenderTarget> canvas;
     ComPtr<IDWriteFactory> writer;
     ComPtr<ID2D1SolidColorBrush> brush;
+    std::array<ComPtr<ID2D1Bitmap>, 2> logos;
     std::map<int, ComPtr<IDWriteTextFormat>> fonts;
     int start[MeshCount]{}, count[MeshCount]{};
     Scene scene;

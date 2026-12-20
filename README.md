@@ -2,7 +2,7 @@
 
 **튜토리얼 + STAGE 1**　|　Windows 10·11 x64　|　C++20 · DirectX 11
 
-[Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 사무실 메뉴에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
+[Windows/AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행하고 원자로 열차 시작 화면에서 **게임 시작**을 클릭하거나 Enter를 누르세요.
 
 1. **튜토리얼 · 나무와 다리**　시간총을 들고 건너편 출구로 향합니다.
 2. **Stage 1 · 토마토와 사원증**　정전된 방에서 주변을 조사해 출구를 찾습니다.
@@ -15,7 +15,9 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 �
 
 새로 만들거나 수정하는 모든 그래픽은 [그래픽 품질 기준과 대표 화면](docs/graphics-quality.md)을 기준으로 검수합니다.
 
-메뉴와 튜토리얼은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 1의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
+시작 화면은 [열차와 원자로](Campaign/Title.cpp), [3D 조작반과 환경설정](Campaign/Terminal.cpp)으로 구성됩니다. 두 로고는 [Flicker-Design 원본](https://github.com/CCK-Flicker/Flicker-Design/tree/69ed28c83b8783be4d5223f5ef3b7aa52282f387/public)을 실행 파일에 포함합니다.
+
+튜토리얼은 [Opening.h](Campaign/Opening.h)에서 초기 버전의 [Game](native/Game.cpp)을 사용합니다. Stage 1의 소스 폴더와 테스트 이름에는 기존 모듈명 `Stage1`을 유지했습니다.
 
 현재 게임의 실행 대상은 **AtlasPrologue**입니다. [구간 연결](Campaign/Route.cpp)에서 플레이 순서를 정하고, 각 구간에서 좌표·소품·배경을 조합합니다. 새 구간은 [검문소 예제](Stages/Checkpoint)에서 시작할 수 있습니다.
 
@@ -54,7 +56,7 @@ WASD로 이동하고 마우스로 조준합니다. 좌클릭은 파란 과거 �
 
 ```mermaid
 flowchart TD
-    menu["menu · 사무실"] --> tutorial["tutorial · 나무와 다리"] --> stage1["stage1 · 토마토와 사원증"]
+    menu["menu · 원자로 열차"] --> tutorial["tutorial · 나무와 다리"] --> stage1["stage1 · 토마토와 사원증"]
     service["service · 숙소와 정비동"] --> rail["rail · 열차"] --> works["works · 정제동"]
     works --> parallel["parallel · 평행 열차"] --> yard["yard · 집하장"] --> ward["ward · 거주동과 정합실"]
     ward --> chamber["chamber · 의자"] --> title["title · 타이틀"] --> tutorial

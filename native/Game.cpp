@@ -286,7 +286,7 @@ void Game::play(Input &in) {
     }
     bool rewind = tx.active() && obj[tx.past].kind == Self;
     if (!rewind)
-        cam.turn(in.dx * .00042f * save.sens, in.dy * .00042f * save.sens);
+        cam.turn(in.dx * in.lookScale * .00042f * save.sens, in.dy * in.lookScale * .00042f * save.sens);
     if (!tx.active() && !(tutorial && solved())) {
         tx.wheel(in.wheel);
         if (!tutorial && in.pressed['R']) {

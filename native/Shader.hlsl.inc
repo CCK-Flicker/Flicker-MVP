@@ -162,6 +162,10 @@ float4 PS(Out b):SV_TARGET{
  [unroll]for(int i=-1;i<=1;i++)[unroll]for(int j=-1;j<=1;j++)
  shade+=depthMap.SampleCmpLevelZero(cmp,uv.xy+float2(i,j)*1.36/2048,uv.z-(lab?.00016:.00055))/9;
  }
+ // The title console tracks the camera. Keep paint wear in its own frame.
+ bool express=mode.z==4.25;
+ bool terminal=express && toEye.z> -2.55;
+ if(terminal){p-=eye.xyz;shade=1;}
  float2 st=abs(n.y)>.62?p.xz:abs(n.x)>.6?p.zy:p.xy;
  float dist=length(toEye);
  float detail=1-smoothstep(.002,.012,max(fwidth(st.x),fwidth(st.y)));
@@ -281,7 +285,7 @@ float4 PS(Out b):SV_TARGET{
   float tm=clock.x;
   // Overhead light pools, falloff from the inspection lamp and reflected strips on wet floors.
   bool yard=mode.z==4.5;
-  bool cavern=mode.z==4 || yard;
+  bool cavern=mode.z==4 || yard || express;
   bool theatre=mode.z==6;
   float2 lamp=frac((p.xz+float2(3,3))/6)-.5;
   float beam=exp(-9*dot(lamp,lamp));
@@ -369,6 +373,20 @@ float4 PS(Out b):SV_TARGET{
   float fog=saturate(1-exp(-max(0,dist-3)*(cavern?.011:.034)));
   if(b.extra.y==4)fog=.03;
   c=lerp(c,cavern?float3(.163,.207,.24):float3(.082,.128,.151),fog);
+  if(express && !terminal){
+    // Cold spill from the rotating core and amber reflected along the track.
+    float2 radial=p.xz-float2(13.5,34);
+    float level=frac((p.y-6)/11+.5)-.5;
+    float spill=exp(-.15*abs(length(radial)-6)-8*level*level);
+    c+=float3(.04,.84,1)*spill*(.14+.12*max(n.y,0)+.08*sin(tm*1.4));
+    float2 rail=p.xz-float2(.3,11.8);
+    float along=dot(rail,float2(.778,.628)),side=dot(rail,float2(.628,-.778));
+    float2 lamps=float2(abs(side)-1.22,p.y+1.84);
+    float beamLight=exp(-dot(lamps,lamps)*1.72)*exp(-.73*abs(along+.3));
+    float windows=exp(-1.37*abs(p.y+.82)-2*abs(side-1.9))*step(0,along)*step(along,33.8);
+    c+=float3(1,.55,.14)*(beamLight*.65+windows*.25);
+    c+=float3(.12,.48,.57)*saturate(n.y)*exp(-.13*abs(p.y-.56))*.43;
+  }
   if(theatre)c+=.096*exp(-.37*abs(p.x-4))*saturate(p.y*.52);
   if(mode.z==7)c*=float3(1.6,.19,.16);
  }

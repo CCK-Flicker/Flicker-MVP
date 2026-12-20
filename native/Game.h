@@ -12,7 +12,7 @@ struct Input {
     bool held[256]{}, pressed[256]{};
     int dx = 0, dy = 0, wheel = 0;
     bool left = false, right = false;
-    float x = 0, y = 0;
+    float x = 0, y = 0, lookScale = 1;
     void flush();
 };
 struct Frame {
@@ -22,7 +22,7 @@ struct Frame {
 struct Game {
     Progress save;
     bool dirty = false, quit = false;
-    // The integrated game reuses the office menu and the first training room.
+    // The integrated game reuses the first training room.
     bool tutorial = false, advanceRequested = false;
     Mode mode = Mode::Home, back = Mode::Home;
     int stage = 0, unitFrames = 0, choice = 0, result = 0;

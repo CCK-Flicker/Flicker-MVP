@@ -27,6 +27,8 @@ StoryGraph story();
 
 struct Campaign {
     Map map;
+    int sensitivity = 5;
+    bool openGithub = false;
     std::unique_ptr<Stage> stage;
     explicit Campaign(StoryGraph route = story());
     const Node &current() const { return route.nodes[index]; }

@@ -4,6 +4,9 @@
 #include <wincodec.h>
 #include <chrono>
 #include <fstream>
+#include <filesystem>
+#include <shlobj.h>
+#include <shellapi.h>
 #include <imm.h>
 #include <mmsystem.h>
 #include <stdexcept>
@@ -173,6 +176,17 @@ static void run(HWND win, const std::string &start, bool preview) {
         game.draw(r, path.c_str());
         return;
     }
+    wchar_t local[MAX_PATH]{};
+    std::filesystem::path settings;
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, local))) {
+        settings = std::filesystem::path(local) / L"Flicker" / L"DepartmentOfTime" / L"settings.v1";
+        int sensitivity;
+        bool muted;
+        if (std::ifstream(settings) >> sensitivity >> muted && sensitivity >= 1 && sensitivity <= 10) {
+            game.sensitivity = sensitivity;
+            game.map.quiet = muted;
+        }
+    }
     WindowInput input;
     input.window = win;
     io = &input;
@@ -214,7 +228,18 @@ static void run(HWND win, const std::string &start, bool preview) {
                 io = nullptr;
                 return;
             }
+            const int sensitivity = game.sensitivity;
+            const bool muted = game.map.quiet;
             game.tick(io->state);
+            if (!settings.empty() && (sensitivity != game.sensitivity || muted != game.map.quiet)) {
+                std::error_code ec;
+                std::filesystem::create_directories(settings.parent_path(), ec);
+                if (!ec)
+                    std::ofstream(settings) << game.sensitivity << ' ' << game.map.quiet;
+            }
+            if (game.openGithub)
+                ShellExecuteW(win, L"open", L"https://github.com/CCK-Flicker/Flicker-MVP", nullptr,
+                              nullptr, SW_SHOWNORMAL);
             if (game.stage && game.stage->quit()) {
                 io = nullptr;
                 return;

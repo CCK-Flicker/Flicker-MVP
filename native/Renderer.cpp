@@ -176,6 +176,7 @@ void Renderer::resize() {
     if (!r.right || !r.bottom || (w == UINT(r.right) && h == UINT(r.bottom)))
         return;
     ctx->ClearState();
+    logos = {};
     canvas.Reset();
     color.Reset();
     depth.Reset();
