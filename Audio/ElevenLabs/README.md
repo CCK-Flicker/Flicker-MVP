@@ -2,19 +2,30 @@
 
 확정한 안내 방송 목소리는 **Hani**입니다. 모델은 eleven_v4, 보이스 ID는 Ldr6pbPAWs2LIP4OPHYn입니다.
 
-## 편집용 파일
+## 3분 제출본
 
-[프롤로그 시연 편집 음성](atlas/voice.wav)은 영상의 00:47:07 지점에 맞춥니다. 마지막 두 자리는 30fps 기준 프레임입니다.
+[아틀라스와 첫 번째 방을 연결한 버전](https://github.com/CCK-Flicker/Flicker-MVP/commit/5af368490129bd8d4566aa05bdf7b63c26591f92)의 시연입니다. 표의 시작 위치는 30fps 기준 분, 초, 프레임 순서입니다.
 
-- 붉은 방송은 [편집 음성](broadcast/voice.wav)과 [방송 효과 포함 믹스](broadcast/mix.wav) 중 하나를 사용합니다. 믹스는 00:03:01에서 시작합니다. 효과를 뺀 음성을 사용할 경우 믹스 시작 후 0.72초에 배치합니다. Flicker 음악은 별도입니다.
-- [아틀라스 프롤로그](atlas/)의 A 테이크는 숙소에서 기억정합실까지의 시연과 퇴실 승인을 담았습니다. [대본](atlas/script.txt)에는 녹음용 지시어를 제외했습니다.
-- [본편](department/)은 10개 층 버전의 녹음입니다. [대본](department/script.txt)으로 구분할 수 있습니다.
-- [이전 시연](archive/)과 [방송 톤 테스트](tests/)는 비교용입니다.
+| 영상 시작 위치 | 편집용 파일 | 내용 |
+| --- | --- | --- |
+| 00:03:01 | [국가 시간관리국 방송](broadcast/mix.wav) | 검열음과 테이프 효과 포함. 시간 보존 법칙의 숫자 예시는 뺐습니다. |
+| 00:47:07 | [시연 및 퇴실 안내](submission/narration.wav) | 게임 소리와 잡음을 뺀 음성 트랙. [시각별 대본](submission/script.md) |
+
+도입부에서 효과를 직접 넣으려면 방송 믹스 대신 [편집 음성](broadcast/voice.wav)을 믹스 시작 후 0.72초에 배치합니다. Flicker 음악은 별도입니다.
+
+## 녹음 구분
+
+- [아틀라스](atlas/)와 [집하장 및 첫 번째 방](submission/)은 각각 첫 번째 테이크를 편집했습니다. [프롤로그 녹음 대본](atlas/script.txt) · [추가 녹음 대본](submission/yard-stage1.txt)
+- [10개 층 본편](department/)은 별개의 시연입니다. [본편 대본](department/script.txt)
+- [이전 버전](archive/)과 [안내 방송 톤 테스트](tests/)는 비교용입니다.
 
 ## 파일 목록
 
 | 파일 | 초 | 내용 |
 | --- | ---: | --- |
+| [submission/narration.wav](submission/narration.wav) | 132.77 | 최종 시연과 퇴실 안내 |
+| [submission/yard-stage1-01.mp3](submission/yard-stage1-01.mp3) | 37.36 | 집하장 및 첫 번째 방 A · 채택 |
+| [submission/yard-stage1-02.mp3](submission/yard-stage1-02.mp3) | 37.60 | 집하장 및 첫 번째 방 B |
 | [broadcast/voice.wav](broadcast/voice.wav) | 43.04 | 제출본 방송 편집 음성 · 숫자 예시 삭제 |
 | [broadcast/mix.wav](broadcast/mix.wav) | 44.20 | 제출본 붉은 방송 · 검열음과 테이프 효과 포함 |
 | [broadcast/conservation-01.mp3](broadcast/conservation-01.mp3) | 5.68 | 보존 법칙 수정 녹음 A · 채택 |
@@ -34,4 +45,4 @@
 | [department/take-02.mp3](department/take-02.mp3) | 82.08 | 10개 층 본편 시연 B |
 | [atlas/take-01.mp3](atlas/take-01.mp3) | 79.60 | 아틀라스 프롤로그 A |
 | [atlas/take-02.mp3](atlas/take-02.mp3) | 79.44 | 아틀라스 프롤로그 B |
-| [atlas/voice.wav](atlas/voice.wav) | 132.77 | 3분 제출본 시연 및 퇴실 승인 · 타이밍 적용, 효과음 제외 |
+| [atlas/voice.wav](atlas/voice.wav) | 132.77 | 이전 아틀라스 단독 편집본 · 퇴실 승인 포함 |
