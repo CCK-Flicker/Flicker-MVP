@@ -1,8 +1,40 @@
 # 시간 관리국 · Department of Time
 
-> **현재 버전은 Windows x64 네이티브 게임입니다.** [실행 파일](Windows/DepartmentOfTime.exe) · [실행 방법과 새 퍼즐](RUN.md)
->
-> 아래는 초기 기획 원문입니다. 현재 버전에서는 두 물체를 선택한 뒤 E로 시간을 동시에 전송합니다. 배터리 규칙과 기존 키 배치는 사용하지 않습니다.
+**PROLOGUE**　|　Windows 10·11 x64　|　C++20 · DirectX 11
+
+윤재현 기술자는 중앙 시간 원자로를 수리하기 위해 037호 숙소를 나선다. 출근길 열차가 어두운 터널을 벗어나면 지하 산업도시 아틀라스가 모습을 드러낸다.
+
+**[Windows 실행 파일 다운로드](https://github.com/CCK-Flicker/Flicker-MVP/raw/refs/heads/main/Windows/AtlasPrologue.exe)** · [조작법과 구간별 안내](Prologue/README.md) · [시설 평면도](Prologue/Atlas.svg)
+
+`Windows/AtlasPrologue.exe` 한 파일로 실행합니다. WASD로 이동하고 마우스로 둘러보세요. Tab으로 배치도를 열고 E로 장비를 받습니다. 좌클릭과 우클릭으로 두 대상을 지정한 뒤 휠로 시간을 조절하고 E로 전송합니다. R로 선택을 취소합니다.
+
+## 개발 기준
+
+`main`에서 기본으로 실행하는 대상은 **AtlasPrologue**입니다. 전체 동선을 유지하면서 구간별로 수정합니다. 프롤로그는 플레이 가능한 초안으로, 퍼즐 수와 세부 연출은 조정 중입니다.
+
+| 작업 | 파일 |
+| --- | --- |
+| 동선, 충돌, 장치 조건 | [Map.cpp](Prologue/Map.cpp) |
+| 숙소, 공장, 연구소, 정합실 | [Interior.cpp](Prologue/Interior.cpp) |
+| 열차, 도시와 회상 | [Rail.cpp](Prologue/Rail.cpp) |
+| 안내와 자막 | [Display.cpp](Prologue/Display.cpp) |
+| 처음부터 끝까지 자동 이동 검증 | [Review.cpp](Prologue/Review.cpp) |
+
+Visual Studio 2022의 C++ 데스크톱 도구와 Windows SDK를 설치한 개발 환경에서 저장소 루트를 기준으로 실행합니다.
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --target AtlasPrologue
+ctest --test-dir build -C Release -R prologue_walk --output-on-failure
+.\build\Release\AtlasPrologue.exe
+```
+
+이전 10개 층 버전은 [DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)와 [실행 안내](RUN.md)에 보존했습니다. 프롤로그는 이전 버전의 저장 파일을 사용하지 않습니다.
+
+<details>
+<summary>이전 기획 원문 보기 · 결말 포함</summary>
+
+아래의 배터리 규칙과 키 배치는 현재 버전에 적용되지 않습니다.
 
 > **오늘의 업무 목표는 퇴근입니다.**
 
@@ -220,5 +252,7 @@ Flicker의 싱글플레이 1인칭 3D 물리 퍼즐 게임 기획안. 프롤로�
 
 > 출근 1,848회 · 퇴근 1회  
 > **당신에게 내일이 생겼습니다.**
+
+</details>
 
 </details>

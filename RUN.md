@@ -1,5 +1,9 @@
 # 시간 관리국 · Windows 실행 안내
 
+## 현재 기본 버전 · 아틀라스 프롤로그
+
+[AtlasPrologue.exe](Windows/AtlasPrologue.exe)를 실행합니다. [프롤로그 조작법과 구간별 안내](Prologue/README.md)에서 이동, 전송, 구간 바로가기를 확인할 수 있습니다. 아래에는 별도 실행 파일의 조작법이 이어집니다.
+
 **[DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)** 한 파일을 Windows 10 또는 11 x64에서 실행합니다. 브라우저, npm, 개발 서버, 별도 게임 엔진은 사용하지 않습니다. 소스에서 빌드할 때만 아래 도구가 필요합니다. 이전 웹 버전과 그 실행 안내는 [5b40feb](https://github.com/CCK-Flicker/Flicker-MVP/tree/5b40feb7c1eb069f5612073ed1e6d524983f7aa8)에 남아 있습니다. README에 보존한 원안과 현재 조작법이 다릅니다.
 
 ## 첫 출근

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 project(DepartmentOfTime LANGUAGES CXX)
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT AtlasPrologue)
 if(NOT WIN32)
  message(FATAL_ERROR "Windows 10/11 and the Windows SDK are required")
 endif()
