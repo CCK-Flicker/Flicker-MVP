@@ -1,0 +1,12 @@
+# One folder per independent stage, also discover nested art/layout sources.
+file(GLOB folders CONFIGURE_DEPENDS LIST_DIRECTORIES true "*")
+foreach(folder IN LISTS folders)
+    if(IS_DIRECTORY "${folder}")
+        get_filename_component(name "${folder}" NAME)
+        file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${folder}/*.cpp")
+        if(sources)
+            add_library(Stage_${name} OBJECT ${sources})
+            target_link_libraries(GameContent PRIVATE Stage_${name})
+        endif()
+    endif()
+endforeach()

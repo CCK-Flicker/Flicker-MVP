@@ -1,0 +1,7 @@
+add_executable(ModuleTests Main.cpp Flow.cpp Props.cpp Layout.cpp)
+target_link_libraries(ModuleTests PRIVATE GameContent)
+foreach(test IN ITEMS campaign_flow stage1_props prologue_layout)
+    add_test(NAME ${test} COMMAND ModuleTests ${test})
+endforeach()
+add_test(NAME node_preview COMMAND AtlasPrologue --verify --start=stage1)
+set_tests_properties(node_preview PROPERTIES WORKING_DIRECTORY "${PROJECT_BINARY_DIR}" TIMEOUT 60 RUN_SERIAL TRUE)

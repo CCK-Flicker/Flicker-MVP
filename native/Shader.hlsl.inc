@@ -6,6 +6,7 @@ cbuffer Params:register(b0){
  float4 mode;
  float4 clock;
  float4 cellLights[3];
+ float4 workLight;
 }
 Texture2D<float> depthMap:register(t0);
 SamplerComparisonState cmp:register(s0);
@@ -107,7 +108,7 @@ float4 PS(Out b):SV_TARGET{
   // Warm work light, cool overhead strips and their broad reflections.
   float mains=saturate(mode.z-8);
   float3 warm=float3(1,.735,.425),cool=float3(.63,.86,1);
-  float3 bulb=float3(-1.65,2.33,2.06)-p;
+  float3 bulb=workLight.xyz-p;
   bulb.x-=clamp(bulb.x,-.32,.32);
   float pool=1/(1+1.55*dot(bulb,bulb));
   float3 ray=normalize(bulb);

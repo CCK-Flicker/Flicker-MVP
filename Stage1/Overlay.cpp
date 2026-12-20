@@ -1,4 +1,5 @@
 #include "Room.h"
+#include "../native/Renderer.h"
 namespace dot::stage1 {
 namespace {
 constexpr int cyan = 0x62f3df, amber = 0xffb164, paper = 0xf5f4e9, ink = 0x08171d, muted = 0xb8ccd0;
@@ -37,13 +38,14 @@ void Room::overlay(Renderer &r) const {
         r.text(x, y - font * .68f, font, text, color, true, true);
     };
     if (state >= Pair2Completed)
-        label({1.04f, 1.237f, 2.36f}, .063f, L"서랍을 열어..", ink);
+        label(layout.item(S1_Frame).center + V{.14f, -.233f, 0}, .063f, L"서랍을 열어..", ink);
     if (photo) {
         strip(649, L"[Esc] 사진 닫기");
         return;
     }
     if (!drawer && state >= Pair1Completed)
-        label({2.43f, .85f, 1.909f}, .096f, num(int(ceilf(10 * (1 - progress(S1_Frame))))) + L"%",
+        label(layout.item(S1_DrawerBattery).center + V{.35f, .04f, -.131f}, .096f,
+              num(int(ceilf(10 * (1 - progress(S1_DrawerBattery))))) + L"%",
               state < Pair2Completed ? amber : paper);
     int chapter = state < TomatoConsumed ? 1 : state < DrawerOpened ? 2 : 3;
     const wchar_t *title = chapter == 1 ? L"조명과 음식" : chapter == 2 ? L"잠긴 서랍" : L"퇴실";
@@ -67,7 +69,7 @@ void Room::overlay(Renderer &r) const {
     }
     Target target = aim();
     bool pair = active() != None;
-    bool hot = pair && (target == active() || target == active() + 1);
+    bool hot = pair && (target == active() || target == active(false));
     int color = hot ? (target == active() ? cyan : amber) : paper;
     r.reticle(color, hot);
     if (noticeTime > 0)
@@ -87,7 +89,7 @@ void Room::overlay(Renderer &r) const {
             int col = i ? amber : cyan;
             float x = i ? 676.f : 354.f;
             bool picked = slot != None;
-            auto id = picked ? slot : Target(active() + i);
+            auto id = picked ? slot : active(i == 0);
             if (picked || target == id)
                 r.panel(x - 7, 604, 264, 38, 5, col, picked ? .18f : .08f);
             // Indicate the mouse button even before the first selection.
@@ -96,7 +98,7 @@ void Room::overlay(Renderer &r) const {
             r.panel(x + (i ? 13 : 5), 612, 6, 10, 2, col);
             r.text(x + 31, 612, 15, i ? L"미래" : L"과거", col, true);
             r.rect(x + 76, 615, 1, 16, col, .5f);
-            r.text(x + 91, 611, 17, items[id].name, paper, true);
+            r.text(x + 91, 611, 17, layout.item(id).prop->name, paper, true);
             r.panel(x + 235, 616, 14, 14, 7, col, picked ? 1.f : .54f);
             r.panel(x + 237, 618, 10, 10, 5, ink);
             if (picked)
@@ -126,7 +128,7 @@ void Room::overlay(Renderer &r) const {
         if (hot && !transfer && !valid())
             strip(394,
                   Str(target == active() ? L"좌클릭   과거   /   " : L"우클릭   미래   /   ") +
-                      items[target].name,
+                      layout.item(target).prop->name,
                   color);
     } else {
         const wchar_t *action = state == Pair1Completed ? L"[E] 익은 토마토 먹기"

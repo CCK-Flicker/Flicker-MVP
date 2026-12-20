@@ -97,14 +97,7 @@ Str Map::line() const {
 }
 void Map::draw(Renderer &r, const wchar_t *file) {
     auto &s = r.scene;
-    for (auto &pass : s.data)
-        for (auto &m : pass)
-            m.clear();
-    s.labels.clear();
-    s.cellLights = {};
-    s.tag = 0;
-    s.pass = Opaque;
-    s.alpha = 1;
+    s.clear();
     geometry(s);
     if (place == Place::Service && (elapsed < 7 || cam.eye.z < 3)) {
         // Keep the portrait aligned with the ID panel as the window resizes.

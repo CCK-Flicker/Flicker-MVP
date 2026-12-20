@@ -4,7 +4,7 @@
 
 윤재현 기술자는 중앙 시간 원자로를 수리하기 위해 037호 숙소를 나선다. 출근길 열차가 어두운 터널을 벗어나면 지하 산업도시 아틀라스가 모습을 드러낸다.
 
-**[Windows 실행 파일 다운로드](https://github.com/CCK-Flicker/Flicker-MVP/raw/refs/heads/main/Windows/AtlasPrologue.exe)** · [조작법과 구간별 안내](Prologue/README.md) · [시설 평면도](Prologue/Atlas.svg)
+**[Windows 실행 파일 다운로드](https://github.com/CCK-Flicker/Flicker-MVP/raw/refs/heads/main/Windows/AtlasPrologue.exe)** · [조작법과 구간별 안내](Prologue/README.md) · [시설 평면도](Prologue/Atlas.svg) · [팀 개발 가이드](#팀-개발-가이드)
 
 `Windows/AtlasPrologue.exe`를 실행하면 037호 숙소에서 시작합니다. 정비동과 정제 공장, 집하장을 지나 기억정합실에서 기억을 되찾으면 타이틀이 뜹니다. 4초 뒤 또는 Enter를 누르면 불 꺼진 첫 번째 방에서 깨어납니다. F9로 이 방부터 시작할 수도 있습니다.
 
@@ -17,29 +17,105 @@ WASD로 움직이고 마우스로 조준하세요. 좌클릭은 과거, 우클�
 
 Stage 1에서는 조명을 켜고 토마토를 먹은 뒤, 책상에서 사원증을 찾아 퇴실하세요. 문을 통과하면 이번 버전이 끝납니다. F2로 숙소에 돌아갈 수 있습니다.
 
-## 개발 기준
+## 팀 개발 가이드
 
-`main`에서 기본으로 실행하는 대상은 **AtlasPrologue**입니다. 전체 동선을 유지하면서 구간별로 수정합니다. 프롤로그는 플레이 가능한 초안으로, 퍼즐 수와 세부 연출은 조정 중입니다.
+현재 게임의 실행 대상은 **AtlasPrologue**입니다. [구간 연결](Campaign/Route.cpp)에서 플레이 순서를 정하고, 각 구간에서 좌표·소품·배경을 조합합니다. 새 구간은 [검문소 예제](Stages/Checkpoint)에서 시작할 수 있습니다.
 
-| 작업 | 파일 |
-| --- | --- |
-| 동선, 충돌, 장치 조건 | [Map.cpp](Prologue/Map.cpp) |
-| 숙소, 공장, 연구소, 정합실 | [Interior.cpp](Prologue/Interior.cpp) |
-| 열차, 도시와 회상 | [Rail.cpp](Prologue/Rail.cpp) |
-| 안내와 자막 | [Display.cpp](Prologue/Display.cpp) |
-| 집하장과 하역 장치 | [Yard.cpp](Prologue/Yard.cpp) |
-| 프롤로그와 첫 번째 방 연결 | [Campaign.h](Prologue/Campaign.h) |
-| Stage 1 진행, 사물, 자동 검증 | [Room.cpp](Stage1/Room.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) · [Verify.cpp](Stage1/Verify.cpp) |
-| 처음부터 끝까지 자동 이동 검증 | [Review.cpp](Prologue/Review.cpp) |
+### 모든 팀원의 공통 작업 절차
 
-Visual Studio 2022의 C++ 데스크톱 도구와 Windows SDK를 설치한 개발 환경에서 저장소 루트를 기준으로 실행합니다.
+앞으로 모든 기능 추가와 수정은 아래 순서로 진행합니다. 작업을 시작할 때 담당 파일을 정하고, 병합할 때 같은 기준으로 확인합니다.
+
+1. **작업 범위를 공유합니다.** 최신 `main`에서 작업별 브랜치를 만들고, 대상 구간 ID와 맡을 모듈을 팀에 알립니다. 예를 들어 `stage1 / Props / Tomato.cpp`처럼 적습니다.
+2. **역할별로 파일을 나눕니다.** 아래 표에서 담당 파일을 찾습니다. 새 소품은 소품별 파일에, 새 방은 방별 폴더에 만듭니다. 배치 좌표는 `Layout`, 퍼즐 짝은 `Puzzle.cpp`, 다음 구간은 `Route.cpp`에서 관리합니다.
+3. **공용 파일은 변경을 조율합니다.** 여러 명이 같은 ID 목록이나 연결 파일을 바꿔야 한다면 먼저 ID와 연결 순서를 정하고 한 명이 취합합니다. 배포용 `Windows/` 실행 파일도 통합 담당자가 최종 빌드로 한 번만 갱신합니다.
+4. **본인 구간을 검증합니다.** 아래 빌드 명령으로 다시 빌드하고 `--start=구간ID`로 진입합니다. 관련 테스트를 실행하고, 시각 변경은 전후 화면을 남깁니다. 새 방은 앞 구간에서 들어와 다음 구간으로 나가는 것까지 확인합니다.
+5. **병합 전에 공유합니다.** PR에 구간 ID, 변경 모듈, 확인 방법과 테스트 결과를 적습니다. 통합 담당자는 최신 `main`과 합친 상태에서 전체 CTest를 실행하고, 구조나 실행법이 바뀌면 이 가이드도 함께 갱신합니다.
+
+### 어디를 수정하면 될까
+
+같은 방을 작업하는 세 명이 각각 토마토의 모양과 반응, 작업대 디자인, 두 사물의 위치를 맡는다면 `Tomato.cpp`, `Bench.cpp`, `Layout.cpp`를 나눠 맡으면 됩니다.
+
+| 맡은 작업 | 먼저 열 파일 | 이곳에서 결정하는 것 |
+| --- | --- | --- |
+| 클릭 소품 | [Stage1/Props](Stage1/Props) · [Tomato.cpp](Stage1/Props/Tomato.cpp) | 소품별 모델, 이름, 클릭 범위, E 동작, 조준 가능 조건 |
+| 배경 디자인 | [Stage1/Background](Stage1/Background) · [Art.h](Stage1/Art.h) | 방, 작업대, 책상, 출입문 장식과 공통 색상 |
+| 공간 배치 | [Stage1/Layout.cpp](Stage1/Layout.cpp) | 시작점, 소품 중심, 가구 기준점, 벽과 출구 판정 |
+| 퍼즐과 조작 | [Puzzle.cpp](Stage1/Puzzle.cpp) · [Room.cpp](Stage1/Room.cpp) | 과거·미래의 짝, 완료 조건, 이동과 입력 처리 |
+| 안내와 화면 조합 | [Overlay.cpp](Stage1/Overlay.cpp) · [RoomScene.cpp](Stage1/RoomScene.cpp) | 안내 문구, 카메라, 배경과 소품을 그리는 순서 |
+| 프롤로그 공간 | [Layout](Prologue/Layout) · [Background](Prologue/Background) | 구역별 이동 경로·충돌·진입 조건과 건축·장식. 예를 들어 집하장은 각 폴더의 `Yard.cpp`에서 작업 |
+| 프롤로그 장치와 연출 | [Devices.cpp](Prologue/Props/Devices.cpp) · [Rail.cpp](Prologue/Rail.cpp) · [Display.cpp](Prologue/Display.cpp) | 시간 전송 장치, 열차와 회상 장면, 지도와 자막 |
+| 새 구간과 연결 | [Stages](Stages) · [Route.cpp](Campaign/Route.cpp) | 구간 자체의 동작과 구간 간 이동 순서 |
+| 공통 기술 | [Input.cpp](native/Input.cpp) · [Physics.cpp](native/Physics.cpp) · [Scene.h](native/Scene.h) · [Renderer.cpp](native/Renderer.cpp) | 마우스·키보드, 충돌 계산, 그리기 명령, DirectX 출력 |
+
+**소품을 옮길 때**는 [배치 파일](Stage1/Layout.cpp)에서 해당 소품의 중심 좌표만 바꿉니다. `Room::aim`과 `Room::compose`가 같은 중심을 사용하므로 클릭 영역과 모델이 함께 이동합니다. 소품 코드는 그 중심을 원점으로 그립니다. 작업대 전체를 이동하려면 `l.bench`를 바꾸세요. 그 위의 전선과 토마토, 충돌 상자, 작업등이 함께 움직입니다.
+
+**클릭 소품을 새로 만들 때**는 [Layout.h](Stage1/Layout.h)의 `Target`에 `None` 앞에 고유 ID를 추가하고 `props`에 선언합니다. [Props](Stage1/Props)에 파일을 만들고 `Prop`의 `draw`, 필요하면 `use`와 `canAim`을 구현합니다. [Layout.cpp](Stage1/Layout.cpp)에 한 번만 배치하고, 시간 전송 대상이면 [Puzzle.cpp](Stage1/Puzzle.cpp)의 `exchanges`에 짝과 전후 상태를 지정합니다. 배치 배열 순서를 바꿔도 퍼즐 짝은 유지됩니다.
+
+### 구간 연결과 실행 흐름
+
+```mermaid
+flowchart TD
+    service["service · 숙소와 정비동"] --> rail["rail · 열차"] --> works["works · 정제동"]
+    works --> parallel["parallel · 평행 열차"] --> yard["yard · 집하장"] --> ward["ward · 거주동과 정합실"]
+    ward --> chamber["chamber · 의자"] --> recall["recall · 기억 회상"] --> title["title · 타이틀"] --> stage1["stage1 · 첫 번째 방"]
+```
+
+1. [Main.cpp](Prologue/Main.cpp)가 창과 입력, 오디오를 관리하고 초당 60회 [Campaign](Campaign/Campaign.cpp)에 입력을 넘깁니다.
+2. 프롤로그 구간은 [Map](Prologue/Map.cpp)이 처리합니다. 첫 번째 방과 새 방은 [Stage](Campaign/Stage.h)를 구현합니다. `tick`에서 입력과 상태를 갱신하고 `draw`에서 화면을 그립니다.
+3. 구간은 완료 여부만 알립니다. 프롤로그는 `exitRequested`, 새 방은 `finished()`를 사용합니다. 다음 구간은 [Route.cpp](Campaign/Route.cpp)에서 현재 노드의 `next`로 찾습니다. 독립 스테이지로 들어가거나 나갈 때는 이전 입력을 비우고 음소거 설정은 유지합니다.
+
+### 중간에 스테이지 넣기
+
+예를 들어 타이틀과 첫 번째 방 사이에 검문소를 넣어 보려면 [Route.cpp](Campaign/Route.cpp) 상단에 `#include "../Stages/Checkpoint/Room.h"`를 추가하고 기존 `title` 한 줄을 아래 두 줄로 바꿉니다.
+
+```cpp
+{"title", Place::Title, "checkpoint"},
+{"checkpoint", makeStage<checkpoint::Room>, "stage1"},
+```
+
+기본 플레이 동선에는 검문소가 없습니다. 위 예제를 연결한 뒤에는 `--start=title`로 시작하고 Enter를 눌러 검문소에 들어간 다음 E로 첫 번째 방에 진입할 수 있습니다. 기존 방의 번호나 완료 코드는 그대로 둡니다.
+
+- 새 방은 [Stages/Checkpoint](Stages/Checkpoint)를 `Stages/MyRoom`으로 복사하고 두 파일의 네임스페이스를 고유하게 바꿉니다. 폴더 안의 `.cpp` 파일은 CMake가 자동으로 찾아 `Stage_MyRoom` 빌드 대상으로 묶습니다.
+- 연결 한 줄은 **고유 ID, 구간 구현, 다음 ID, 선택 단축키** 순입니다. ID에는 영문, 숫자, `_`, `-`를 씁니다. 마지막 노드의 다음 ID는 `""`입니다. 현재 구조는 노드마다 다음 구간 하나를 갖는 단일 경로입니다.
+- ID와 단축키 중복, 끊긴 연결, 순환, 시작점에서 갈 수 없는 구간은 실행 시 검출합니다. F7은 정합실 의자 앞 이동에 예약되어 있습니다.
+- 협업할 때는 각자 자기 폴더에서 구현하고, 같은 구간 뒤에 여러 방을 추가할 경우 순서를 정한 뒤 한 사람이 연결 파일을 취합하는 편이 좋습니다.
+
+### 빌드와 테스트
+
+Windows에서 Visual Studio 2022의 C++ 데스크톱 개발 도구와 Windows SDK를 설치합니다. 아래 명령은 저장소 루트의 Developer PowerShell에서 실행합니다.
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --target AtlasPrologue
-ctest --test-dir build -C Release -R "prologue_walk|stage1_walk" --output-on-failure
-.\build\Release\AtlasPrologue.exe
+cmake --build build --config Release --parallel 4
+ctest --test-dir build -C Release --output-on-failure
 ```
+
+작업 중인 구간은 `--start=구간ID`로 바로 열 수 있습니다. 변경한 코드는 다시 빌드하고 `build/Release`의 실행 파일로 확인하세요. [Windows](Windows) 폴더에는 배포용 실행 파일이 있습니다.
+
+```powershell
+# 집하장부터 플레이
+.\build\Release\AtlasPrologue.exe --start=yard
+
+# 첫 번째 방의 시작 화면을 현재 폴더에 node-stage1.png로 저장
+.\build\Release\AtlasPrologue.exe --verify --start=stage1
+```
+
+| 빠르게 확인할 부분 | 빌드 대상 | CTest 이름 |
+| --- | --- | --- |
+| Stage 1 소품, 배경, 배치·퍼즐 | `Stage1Props` · `Stage1Background` · `Stage1Logic` | `stage1_props` · `stage1_walk` |
+| 프롤로그 구역 | `PrologueProps` · `PrologueBackground` · `PrologueLayout` | `prologue_layout` · `prologue_walk` |
+| 구간 연결과 진입 | `ModuleTests` · `AtlasPrologue` | `campaign_flow` · `node_preview` |
+
+```powershell
+# 담당 소품만 컴파일
+cmake --build build --config Release --target Stage1Props
+
+# 변경 사항을 테스트 프로그램과 게임에 연결한 뒤 관련 테스트만 실행
+cmake --build build --config Release --target ModuleTests AtlasPrologue
+ctest --test-dir build -C Release -R "stage1_props|stage1_walk|campaign_flow" --output-on-failure
+```
+
+[연결 테스트](tests/Flow.cpp)는 모든 실제 ID로 직접 진입하고, 별도 경로에 검문소를 삽입해 전환과 입력 초기화를 검증합니다. [프롤로그](Prologue/Review.cpp)와 [첫 번째 방](Stage1/Verify.cpp)의 자동 플레이는 각자 담당하는 구간만 순서대로 진행합니다. 새 방의 퍼즐 풀이는 해당 방의 테스트에 추가하세요. 기존 검증은 새 퍼즐을 자동으로 풀지 않습니다.
 
 이전 10개 층 버전은 [DepartmentOfTime.exe](Windows/DepartmentOfTime.exe)와 [실행 안내](RUN.md)에 보존했습니다. 프롤로그는 이전 버전의 저장 파일을 사용하지 않습니다.
 
