@@ -20,6 +20,7 @@ struct Map {
     float boarding = 0, opening = 0;
     Camera approach;
     int segment = 0;
+    bool exitRequested = false;
     bool tool = false, paused = false, chart = false, quiet = false, complete = false, terminal = false;
     bool train() const { return place == Place::Rail || place == Place::Parallel; }
     bool seat() const { return place == Place::Chamber; }
@@ -34,7 +35,17 @@ struct Map {
     float rideEnd() const { return place == Place::Rail ? 28.f : 16.f; }
     float travel(float t) const;
     void platform(Scene &);
+    void serviceLayout();
+    void worksLayout();
+    void wardLayout();
+    void atChair();
     void yardLayout();
+    void serviceTriggers(bool use);
+    void worksTriggers();
+    void wardTriggers(bool use);
+    void serviceArt(Scene &);
+    void worksArt(Scene &);
+    void updateDevices(Input &);
     void yard(Scene &);
     void yardGates();
     void devices(Scene &);
@@ -60,6 +71,7 @@ constexpr int coal = 0x172224, steel = 0x4f6061, casein = 0xa5a598, green = 0x37
 inline V point(float x, float z) {
     return {x, 0, z};
 }
+void pipes(Scene &, float x, float z, float end, float y);
 void ring(Scene &, V, float, float, int, float light = 0, int count = 48);
 void worker(Scene &, V, float, bool = false);
 void photo(Scene &, V, float);

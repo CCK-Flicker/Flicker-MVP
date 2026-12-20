@@ -4,6 +4,8 @@
 
 [AtlasPrologue.exe](Windows/AtlasPrologue.exe) 한 파일로 두 구간을 플레이합니다. [프롤로그](Prologue/README.md)를 마치면 타이틀에서 4초 뒤 첫 번째 방으로 넘어갑니다. Enter를 누르면 바로 이어집니다.
 
+원하는 구간으로 바로 가려면 `AtlasPrologue.exe --start=yard`처럼 구간 ID를 지정하세요. 구간 목록과 소품·배경·배치별 작업 방법은 [팀 개발 가이드](README.md#팀-개발-가이드)에 있습니다.
+
 ## Flicker Stage 1 · 첫 번째 방
 
 프롤로그에서 F9를 누르거나 `AtlasPrologue.exe --stage1`을 실행하면 첫 번째 방부터 시작합니다. F2로 숙소에 돌아갈 수 있습니다. M으로 바꾼 음향 설정은 두 구간에서 유지됩니다.
@@ -80,7 +82,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 - `Main.cpp`는 Win32 창과 루프, 저장 및 효과음을 관리합니다. `Input.cpp`는 키 상태와 상대 마우스 입력을 처리합니다. `Math.h`와 `Physics.cpp`에 카메라, 충돌과 이동 계산이 있습니다.
 - `Transfer.cpp`는 한 개의 보간값을 정수로 반올림해 같은 양을 빼고 더합니다. 한 틱의 두 갱신이 끝나야 물리와 렌더러가 읽습니다. `Game.cpp`에서 실행 가능 조건을 검증하고 `Stages.cpp`에서 배치와 조준을 처리합니다.
-- `Renderer.cpp`와 `Shader.hlsl.inc`는 인스턴싱, 그림자, 접촉 음영, 발광과 윤곽선, 가장자리 필터를 처리합니다. `Scene.cpp`는 3D 물체, `Hud.cpp`는 Direct2D와 DirectWrite로 한글을 그립니다.
+- `Renderer.cpp`와 `Shader.hlsl.inc`는 인스턴싱, 그림자, 접촉 음영, 발광과 윤곽선, 가장자리 필터를 처리합니다. `Scene.cpp`는 도형과 장면 명령을 처리하고 `native/Art/`는 3D 물체를 그립니다. `Hud.cpp`는 Direct2D와 DirectWrite로 한글을 그립니다.
 - 배포본은 Release 정적 C++ 런타임으로 빌드합니다. Windows 기본 DirectX 11, D3DCompiler, Direct2D, DirectWrite, WIC와 맑은 고딕을 사용합니다.
 
 ## 입력 진단과 검증

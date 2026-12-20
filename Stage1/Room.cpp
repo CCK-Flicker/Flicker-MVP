@@ -1,54 +1,21 @@
 #include "Room.h"
 namespace dot::stage1 {
-Room::Room() {
-    body.p = {-1.65f, 0, 0};
+Room::Room(Layout plan) : layout(std::move(plan)), walls(layout.walls) {
+    layout.validate();
+    body.p = layout.spawn;
     view.eye = body.p + V{0, 1.62f, 0};
     view.fov = 62;
-    view.look({-1.65f, 1.41f, 2.4f});
-    walls = {{{{1, -.1f, 0}, {11, .2f, 6.4f}}},
-             {{{0, 1.6f, 3.1f}, {8, 3.2f, .2f}}},
-             {{{0, 1.6f, -3.1f}, {8, 3.2f, .2f}}},
-             {{{-4.1f, 1.6f, 0}, {.2f, 3.2f, 6}}},
-             {{{5.3f, 1.6f, 2}, {2.6f, 3.2f, 2}}},
-             {{{5.3f, 1.6f, -2}, {2.6f, 3.2f, 2}}},
-             {{{-1.87f, .36f, 2.47f}, {3.27f, .72f, 1.06f}}},
-             {{{1.54f, .56f, 2.5f}, {2.62f, 1.12f, 1}}},
-             // Leave clearance for the drawer even if opened at point blank range.
-             {{{2.08f, .5f, 1.65f}, {1.32f, 1, .7f}}},
-             {{{4.1f, 1.35f, 0}, {.28f, 2.7f, 2}}}};
-}
-Target Room::active() const {
-    switch (state) {
-    case Wake:
-        return S1_Wire;
-    case TomatoConsumed:
-        return S1_Frame;
-    case DrawerOpened:
-        return S1_EmployeeCard;
-    default:
-        return None;
-    }
-}
-bool Room::valid() const {
-    return active() != None && past == active() && future == past + 1;
-}
-float Room::progress(Target id) const {
-    int start = (id / 2) * 2;
-    if (state > start)
-        return 1;
-    return state == start ? ease(float(transfer) / duration) : 0;
+    view.look(layout.lookAt);
 }
 Target Room::aim(float closest) const {
     Target result = None;
-    for (int i = 0; i < None; ++i) {
-        if (i == S1_EmployeeCard && (state < DrawerOpened || state >= CardCollected))
+    for (auto &slot : layout.props) {
+        if (slot.prop->canAim && !slot.prop->canAim(*this))
             continue;
-        if (i == S1_DrawerBattery && drawer)
-            continue;
-        float d = items[i].hit.intersect(view.eye, view.forward());
+        float d = slot.hit().intersect(view.eye, view.forward());
         if (d < closest) {
             closest = d;
-            result = Target(i);
+            result = slot.prop->id;
         }
     }
     return result;
@@ -62,60 +29,17 @@ void Room::commit(Event event) {
     since = 0;
     past = future = None;
     noticeTime = 0;
-    switch (event) {
-    case Pair1Completed:
-        say(L"전선 연결 완료   ·   토마토가 익었다.");
-        break;
-    case Pair2Completed:
-        say(L"사진 복구 완료   ·   서랍 잠금 해제");
-        break;
-    case Pair3Completed:
-        say(L"사원증 복구 완료   ·   얼음이 녹았다.");
-        break;
-    default:
-        break;
-    }
-}
-void Room::select(Target id, bool rewind) {
-    if (active() == None || (id != active() && id != active() + 1))
-        return;
-    Target &slot = rewind ? past : future, &other = rewind ? future : past;
-    if (other == id)
-        other = None;
-    slot = id;
-    noticeTime = 0;
 }
 void Room::interact(Target id) {
-    if (id == S1_Tomato && state == Pair1Completed)
-        commit(TomatoConsumed);
-    if (id == S1_Frame && state >= Pair2Completed)
-        photo = true;
-    if (id == S1_DrawerBattery) {
-        if (state < Pair2Completed)
-            say(L"잠겨 있다.");
-        else if (state == Pair2Completed)
-            drawer = 1;
-    }
-    if (id == S1_EmployeeCard) {
-        if (state == DrawerOpened)
-            say(L"부러져 있다. 먼저 복구해야겠어.");
-        else if (state == Pair3Completed)
-            commit(CardCollected);
-    }
-    if (id == S1_DoorIce) {
-        if (state < Pair3Completed)
-            say(L"얼음 때문에 태그할 수 없다.");
-        else if (state == Pair3Completed)
-            say(L"사원증이 필요하다.");
-        else if (state == CardCollected)
-            commit(CardTagged);
-    }
+    if (id != None)
+        if (auto use = layout.item(id).prop->use)
+            use(*this);
 }
 void Room::tick(Input &in) {
     Input key = in;
     in.flush();
     if (key.pressed['R']) {
-        *this = Room{};
+        *this = Room{layout};
         return;
     }
     if (state == Stage1Completed)
@@ -145,16 +69,14 @@ void Room::tick(Input &in) {
     view.eye = body.p + V{0, 1.62f, 0};
     if (state == CardTagged) {
         if (door < opening && ++door == opening)
-            walls.pop_back();
-        if (door == opening && body.p.x > 4.48f && fabsf(body.p.z) < 1)
+            std::erase_if(walls, [](const Solid &wall) { return wall.id == exitBarrier; });
+        if (door == opening && layout.exit.covers(body.p, 0))
             commit(Stage1Completed);
         return;
     }
     if (transfer) {
-        if (++transfer == duration) {
-            transfer = 0;
-            commit(Event(state + 1));
-        }
+        if (++transfer == duration)
+            finishTransfer();
         return;
     }
     if (drawer && drawer < slide) {

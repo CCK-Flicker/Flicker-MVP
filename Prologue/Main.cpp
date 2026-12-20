@@ -1,4 +1,5 @@
-#include "Campaign.h"
+#include "../Campaign/Campaign.h"
+#include "../Stage1/Room.h"
 #include "../Stage1/Audio.h"
 #include <wincodec.h>
 #include <chrono>
@@ -54,9 +55,8 @@ struct Ambience {
     stage1::Audio effects;
     void play(const Campaign &game) {
         const auto &m = game.map;
-        if (game.room) {
-            const auto &room = *game.room;
-            int id = m.quiet || room.paused ? -1 : room.since < .5f ? int(room.state) : 0;
+        if (game.stage) {
+            int id = m.quiet || game.paused() ? -1 : game.stage->sound();
             if (last != 10 + id) {
                 effects.play(id);
                 last = 10 + id;
@@ -66,13 +66,15 @@ struct Ambience {
         int mood = m.paused || m.quiet || m.place == Place::Title ||
                            (m.place == Place::Ward && m.cam.eye.z >= 16) || m.seat()
                        ? 0
-                   : m.final() ? (m.elapsed < 10                     ? 3
-                                  : m.elapsed > 57 && m.elapsed < 60 ? 4
-                                                                     : 0)
-                   : m.boarding ? 5
-                   : m.train() ? (m.elapsed > m.rideEnd() - 3.7f ? 6 : m.elapsed < 3.3f ? 7 : 2)
+                   : m.final()                                 ? (m.elapsed < 10                     ? 3
+                                                                  : m.elapsed > 57 && m.elapsed < 60 ? 4
+                                                                                                     : 0)
+                   : m.boarding                                ? 5
+                   : m.train()                                 ? (m.elapsed > m.rideEnd() - 3.7f ? 6
+                                                                  : m.elapsed < 3.3f             ? 7
+                                                                                                 : 2)
                    : m.inYard() && m.complete && m.opening < 1 ? 8
-                               : 1;
+                                                               : 1;
         if (last == mood)
             return;
         PlaySoundW(nullptr, nullptr, 0);
@@ -105,20 +107,20 @@ struct Ambience {
                 float second = arriving ? 523.25f : 784.f;
                 a *= .38f;
                 if (u > 0)
-                    a += sinf(2*pi*first*u)*expf(-u*5);
+                    a += sinf(2 * pi * first * u) * expf(-u * 5);
                 if (u > .28f)
-                    a += sinf(2*pi*second*(u-.28f))*expf(-4*(u-.28f));
+                    a += sinf(2 * pi * second * (u - .28f)) * expf(-4 * (u - .28f));
                 if (arriving) {
-                    float brake = 1-ease(t/2.4f);
-                    a += brake*(sinf(f*(47-3*t))+.18f*sinf(f*(770-71*t)));
+                    float brake = 1 - ease(t / 2.4f);
+                    a += brake * (sinf(f * (47 - 3 * t)) + .18f * sinf(f * (770 - 71 * t)));
                 } else
-                    a += .41f*sinf(f*(87+12*t))*sinf(pi*clamp(t/.9f));
+                    a += .41f * sinf(f * (87 + 12 * t)) * sinf(pi * clamp(t / .9f));
             }
             if (mood == 7 || mood == 8) {
-                float speed = mood == 7 ? ease((t-.9f)/2.4f) : 1-ease((t-1.25f)/.6f);
-                a *= .36f+.64f*speed;
-                a += .78f*speed*sinf(f*(27+1.5f*t));
-                a += sinf(78*f)*expf(-std::max(0.f,t-.72f)*18)*ease((t-.69f)/.03f);
+                float speed = mood == 7 ? ease((t - .9f) / 2.4f) : 1 - ease((t - 1.25f) / .6f);
+                a *= .36f + .64f * speed;
+                a += .78f * speed * sinf(f * (27 + 1.5f * t));
+                a += sinf(78 * f) * expf(-std::max(0.f, t - .72f) * 18) * ease((t - .69f) / .03f);
             }
             wav[22 + j] = short(a * (mood == 1 ? 750 : 1700));
         }
@@ -146,11 +148,38 @@ static LRESULT CALLBACK proc(HWND win, UINT msg, WPARAM k, LPARAM l) {
     }
     return DefWindowProcW(win, msg, k, l);
 }
-static void run(HWND win, bool skip) {
+static std::string startNode(const wchar_t *args) {
+    auto option = wcsstr(args, L"--start=");
+    if (!option)
+        return {};
+    std::string id;
+    for (auto it = option + 8; *it && *it != L' ' && *it != L'\t'; ++it) {
+        if (*it > 127)
+            throw std::invalid_argument("Use an ASCII node ID for --start");
+        id += static_cast<char>(*it);
+    }
+    if (id.empty())
+        throw std::invalid_argument("Missing --start ID");
+    return id;
+}
+static void run(HWND win, const std::string &start, bool preview) {
     Renderer r;
-    r.init(win);
+    r.init(win, preview);
     loadArt(r);
-    Campaign game(skip);
+    Campaign game;
+    if (!start.empty())
+        game.load(start);
+    if (preview) {
+        Input input;
+        // Let the entry fade finish without any keyboard or pointer input.
+        for (int i = 0; i < 30 && game.current().id == start; ++i)
+            game.tick(input);
+        if (game.current().id != start)
+            game.load(start);
+        std::wstring path = L"node-" + std::wstring(start.begin(), start.end()) + L".png";
+        game.draw(r, path.c_str());
+        return;
+    }
     WindowInput input;
     input.window = win;
     io = &input;
@@ -229,12 +258,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int) {
         if (!win)
             throw std::runtime_error("Window");
         ImmAssociateContext(win, nullptr);
-        if (test && skip)
+        auto start = startNode(args);
+        if (!start.empty())
+            run(win, start, test);
+        else if (test && skip)
             stage1::verify(win, wcsstr(args, L"--shots") != nullptr);
         else if (test)
             verifyMap(win);
         else
-            run(win, skip);
+            run(win, skip ? "stage1" : "", false);
         io = nullptr;
         if (IsWindow(win))
             DestroyWindow(win);

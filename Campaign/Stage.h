@@ -1,0 +1,15 @@
+#pragma once
+#include "../native/Game.h"
+
+namespace dot {
+struct Renderer;
+// A playable node owns its state and signals completion. The campaign owns routing.
+struct Stage {
+    bool paused = false;
+    virtual ~Stage() = default;
+    virtual void tick(Input &input) = 0;
+    virtual bool finished() const = 0;
+    virtual void draw(Renderer &renderer, const wchar_t *file) const = 0;
+    virtual int sound() const { return -1; }
+};
+} // namespace dot

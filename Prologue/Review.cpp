@@ -1,4 +1,4 @@
-#include "Map.h"
+#include "../tests/Walk.h"
 #include <fstream>
 #include <stdexcept>
 namespace dot {
@@ -7,9 +7,10 @@ void verifyMap(HWND window) {
     r.init(window, true);
     loadArt(r);
     std::ofstream log("walk.txt");
-    Map g;
+    Campaign game(tests::walk(
+        {"service", "rail", "works", "parallel", "yard", "ward", "chamber", "recall", "title"}));
+    auto &g = game.map;
     Input in;
-    g.load(Place::Service);
     auto check = [&](bool pass, const char *msg) {
         if (pass)
             return;
@@ -19,7 +20,7 @@ void verifyMap(HWND window) {
     };
     auto tick = [&](int n = 1) {
         for (int i = 0; i < n; i++)
-            g.tick(in);
+            game.tick(in);
     };
     auto key = [&](int k) {
         in.pressed[k] = true;
@@ -74,7 +75,7 @@ void verifyMap(HWND window) {
     RECT rect{};
     GetClientRect(window, &rect);
     for (int keyCode : {'W', 'A', 'S', 'D'}) {
-        g.load(Place::Service);
+        game.load("service");
         V start = g.player.p;
         Camera before = g.cam;
         mouse.event(WM_KEYDOWN, keyCode, 0);
@@ -83,14 +84,14 @@ void verifyMap(HWND window) {
                 mouse.motion(8, -4);
             mouse.event(WM_MOUSEMOVE, 0, MAKELPARAM(rect.right / 2 + 4, rect.bottom / 2 - 2));
             mouse.sampleMouse();
-            g.tick(mouse.state);
+            game.tick(mouse.state);
         }
         check((g.player.p - start).length() > .15f && fabsf(g.cam.yaw - before.yaw - .096f) < .0001f &&
                   fabsf(g.cam.pitch - before.pitch - .048f) < .0001f,
               "movement and look");
         mouse.event(WM_KEYUP, keyCode, 0);
     }
-    g.load(Place::Service);
+    game.load("service");
     tick(60);
     shot(L"dorm.png");
     key(VK_TAB);

@@ -1,50 +1,52 @@
-#include "../Prologue/Campaign.h"
+#include "../tests/Walk.h"
+#include "Room.h"
 #include <stdexcept>
 namespace dot::stage1 {
 void verify(HWND window, bool shots) {
     Renderer renderer;
     if (shots)
         renderer.init(window, true);
-    Campaign game;
+    Campaign game(tests::walk({"service", "recall", "title", "stage1"}));
     Input in;
     int completions = 0;
     auto require = [](bool ok, const char *what) {
         if (!ok)
             throw std::runtime_error(what);
     };
-    game.map.load(Place::Recall);
+    game.load("recall");
     for (int i = 0; i < 63 * 60 + 5; ++i)
         game.tick(in);
-    require(game.map.place == Place::Title && !game.room && !game.capture(), "title before stage 1");
+    require(game.map.place == Place::Title && !game.stage && !game.capture(), "title before stage 1");
     if (shots)
         game.draw(renderer, L"stage1-title.png");
     game.loseFocus();
     for (int i = 0; i < 250; ++i)
         game.tick(in);
-    require(game.paused() && !game.room, "pause at title");
+    require(game.paused() && !game.stage, "pause at title");
     in.pressed[VK_ESCAPE] = true;
     game.tick(in);
     in.held['W'] = true;
-    for (int i = 0; i < 250 && !game.room; ++i)
+    for (int i = 0; i < 250 && !game.stage; ++i)
         game.tick(in);
-    require(game.room && game.capture() && !in.held['W'], "automatic handoff");
+    require(game.stage && game.capture() && !in.held['W'], "automatic handoff");
     in.pressed[VK_F2] = true;
     game.tick(in);
-    require(!game.room && game.map.place == Place::Service, "return to prologue");
+    require(!game.stage && game.map.place == Place::Service, "return to prologue");
     in.pressed[VK_F9] = true;
     game.tick(in);
-    require(game.room && game.capture(), "stage shortcut");
+    require(game.stage && game.capture(), "stage shortcut");
     in.pressed[VK_F2] = true;
     game.tick(in);
-    game.map.load(Place::Title);
+    game.load("title");
     in.pressed[VK_RETURN] = true;
     game.tick(in);
-    require(game.room && game.room->state == Wake, "manual handoff");
-    Room &m = *game.room;
+    require(game.stage && dynamic_cast<Room &>(*game.stage).state == Wake, "manual handoff");
+    Room &m = dynamic_cast<Room &>(*game.stage);
     auto frame = [&](int count = 1) {
         while (count--) {
             auto state = m.state;
             game.tick(in);
+            require(game.stage.get() == &m, "unexpected node during room walk");
             if (state != m.state && m.state == Stage1Completed)
                 ++completions;
         }
@@ -65,7 +67,7 @@ void verify(HWND window, bool shots) {
         frame();
     };
     auto aim = [&](Target t) {
-        face(items[t].hit.c);
+        face(m.layout.item(t).center);
         require(m.aim() == t, "target out of reach");
     };
     auto pick = [&](Target t, bool past) {
