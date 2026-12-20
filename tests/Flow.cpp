@@ -69,7 +69,15 @@ void campaignFlow() {
     full.load("title");
     command.pressed[VK_RETURN] = true;
     full.tick(command);
-    check(full.current().id == "tutorial", "optional prologue -> bridge");
+    check(full.current().id == "title" && full.finished() && !full.capture(),
+          "prologue title ends the campaign without looping to the tutorial");
+    command.pressed[VK_F1] = true;
+    full.tick(command);
+    check(full.current().id == "menu" && !full.finished(), "restart from the menu");
+    command.pressed[VK_F2] = true;
+    full.tick(command);
+    check(full.current().id == "service" && full.map.dormWakeRemaining == 0 && full.capture(),
+          "direct dorm shortcut still works");
     for (const auto &node : shipped.nodes) {
         full.load(node.id);
         check(full.current().id == node.id && !full.paused(), "direct start");

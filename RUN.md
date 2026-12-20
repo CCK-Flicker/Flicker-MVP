@@ -22,7 +22,7 @@ F10 또는 `AtlasPrologue.exe --start=stage1`로 이 방부터 시작할 수 있
 
 ### Stage 2 · 얼어붙은 비상 열쇠
 
-사원증 방의 출구를 통과하면 CLEAR가 표시되고 화면이 어두워진 뒤 중앙 승강장으로 자동 이동합니다. `--start=stage2`로 바로 시작할 수도 있습니다. 번호키는 E로 열고 숫자 세 자리를 입력합니다. Esc로 닫습니다.
+사원증 방의 출구를 통과하면 CLEAR가 표시되고 화면이 어두워진 뒤 중앙 승강장으로 자동 이동합니다. `--start=stage2`로 바로 시작할 수도 있습니다. 번호키는 E로 열고 숫자 세 자리를 입력합니다. Esc로 닫습니다. 새 빌드에서는 승강기로 하강하면 화면이 어두워지고, 037호 숙소에서 깨어난 뒤 아틀라스 프롤로그를 계속 플레이합니다.
 
 ### 공통 조작
 
@@ -36,7 +36,7 @@ WASD로 이동하고 마우스로 조준합니다. Esc는 선택 취소 또는 �
 | 나무와 다리 | F9 | `--start=tutorial` |
 | 토마토와 사원증 | F10 | `--start=stage1` |
 | 얼어붙은 비상 열쇠 | — | `--start=stage2` |
-| [선택 프롤로그](Prologue/README.md) | F2 | `--start=service` |
+| [아틀라스 프롤로그 숙소](Prologue/README.md) | F2 | `--start=service` |
 
 [빌드와 테스트](README.md#빌드와-테스트)의 `stage1_walk`는 시작 화면부터 Stage 1 퇴실과 Stage 2 진입까지 확인합니다.
 
@@ -116,7 +116,7 @@ ctest --test-dir build -C Release --output-on-failure
 | window_loop | 숨긴 게임 창의 실제 메시지 루프와 DirectX 초기화, 합성 입력으로 이동 중 마우스 회전·포커스 상실과 재개 |
 | prologue_walk | 숙소에서 WASD 각 방향으로 이동하며 마우스 두 입력 경로 전환, 프롤로그 진행과 장면 캡처 |
 | stage1_walk | 기상, Help 클릭, 이동과 시점 변경, 두 방의 전송 중단과 재개, CLEAR와 암전, Stage 2 진입 |
-| stage2_walk | Stage 1 출구에서 중앙 승강장으로 이동, Stage 2 동선과 엘리베이터 하강 |
+| stage2_walk | Stage 1 출구에서 Stage 2 진입, 퍼즐 진행, 승강기 하강과 037호 숙소 기상 |
 | directx_frames | DirectX 11 WARP 렌더링, 메뉴·각 층·야외 장면 PNG 캡처 및 경로 회귀 검사 |
 
 독립 EXE에서도 쓰기 가능한 폴더에서 `--verify --shots`로 이미지와 verification.txt를 생성할 수 있습니다. 테스트는 실제 진행 파일을 변경하지 않습니다. 물리 마우스를 쥔 사람의 체감, 다른 PC의 프레임 속도, 음향 균형은 이 테스트 범위 밖입니다. 음성 대신 자막과 합성 효과음을 사용하며 인물과 결말은 절차적 3D 장면으로 연출합니다.

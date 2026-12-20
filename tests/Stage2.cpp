@@ -140,15 +140,14 @@ void verify(Renderer *r) {
         code();
         move(6.91f, 0);
     };
-    auto descend = [&]() {
+    auto startDescent = [&]() {
         move(0, 0);
         use(Panel);
         tick(50);
         check(m.liftUnlocked, "unlocked lift");
         move(0, 3.84f);
         use(Down);
-        tick(120);
-        check(game.finished() && !game.capture(), "down");
+        check(m.descent > 0 && !game.finished(), "start descent from inside the lift");
     };
     key(VK_TAB);
     check(!game.capture(), "Help cursor");
@@ -159,6 +158,33 @@ void verify(Renderer *r) {
     check(m.help.open, "Help click");
     key(VK_ESCAPE);
     check(!m.help.open && game.capture(), "Help exit");
+
+    exchange(Can, Printer, true);
+    check(!m.ready(Stain), "independent hint");
+    exchange(Printer, Can);
+    fire(Stain, true);
+    fire(Printer, false);
+    holdTransfer(41);
+    const auto held = m.age;
+    check(held[Stain] == Room::duration - 41 && held[Printer] == 41, "same amount each way");
+    tick(30);
+    check(m.age == held && !m.flowing, "release pauses both");
+    move(-3.45f, .65f);
+    fire(Glass, false);
+    holdTransfer(37);
+    auto switched = held;
+    switched[Stain] -= 37;
+    switched[Glass] += 37;
+    check(m.age == switched, "new partner preserves previous transfer");
+    key(VK_ESCAPE);
+    check(m.age == switched && !m.valid(), "cancel keeps current state");
+    exchange(Glass, Stain, true);
+    check(m.age == held, "reverse the last transfer");
+    fire(Stain, true);
+    fire(Printer, false);
+    holdTransfer(20);
+    key('R');
+    check(m.age == Room{}.age && !m.flowing && !m.valid(), "reset during transfer");
 
     fire(Printer, false);
     holdTransfer(5);
@@ -244,9 +270,11 @@ void verify(Renderer *r) {
     check(m.ready(Heater) && dropPositions(meltWater).empty(), "melt complete");
     use(Heater);
     check(m.key, "key");
-    descend();
+    startDescent();
+    tick(58);
+    check(game.current().id == "stage2" && !game.finished(), "lift is still descending");
     key('R');
-    check(!game.finished() && !m.access && !m.intro && !m.key, "reset");
+    check(!m.descent && !m.access && !m.intro && !m.key, "reset in the lift");
 
     // Enter the thaw room first. Open the window and drain the bucket separately.
     toThaw();
@@ -284,34 +312,32 @@ void verify(Renderer *r) {
     exchange(Mug, Heater);
     use(Heater);
     check(!m.ready(Printer) && !m.tag && m.key, "skip clues");
-    descend();
-    key('R');
-    exchange(Can, Printer, true);
-    check(!m.ready(Stain), "independent hint");
-    exchange(Printer, Can);
-    fire(Stain, true);
-    fire(Printer, false);
-    holdTransfer(41);
-    const auto held = m.age;
-    check(held[Stain] == Room::duration - 41 && held[Printer] == 41, "same amount each way");
-    tick(30);
-    check(m.age == held && !m.flowing, "release pauses both");
-    move(-3.45f, .65f);
-    fire(Glass, false);
-    holdTransfer(37);
-    auto switched = held;
-    switched[Stain] -= 37;
-    switched[Glass] += 37;
-    check(m.age == switched, "new partner preserves previous transfer");
-    key(VK_ESCAPE);
-    check(m.age == switched && !m.valid(), "cancel keeps current state");
-    exchange(Glass, Stain, true);
-    check(m.age == held, "reverse the last transfer");
-    fire(Stain, true);
-    fire(Printer, false);
-    holdTransfer(20);
-    key('R');
-    check(m.age == Room{}.age && !m.flowing && !m.valid(), "reset during transfer");
+    startDescent();
+    tick(108);
+    check(game.current().id == "stage2" && !game.finished(), "stay in the lift until the blackout");
+    capture(L"stage2-elevator-black.png");
+    k.held['W'] = true;
+    for (int i = 0; i < 20 && game.current().id == "stage2"; ++i)
+        tick();
+    const auto &dorm = game.map;
+    check(game.current().id == "service" && !game.stage && !game.finished() && dorm.place == Place::Service,
+          "stage 2 leads into the prologue");
+    check(!dorm.rooms.empty() && Str(dorm.rooms.front().name) == L"숙소 037" &&
+              !dorm.tool && !dorm.paused && !k.held['W'] && dorm.dormWakeRemaining == Map::dormWakeSeconds,
+          "fresh dorm spawn with the wake animation and no carried input");
+    capture(L"stage2-dorm-black.png");
+    const V pillow = dorm.player.p;
+    k.held['W'] = true;
+    tick(40);
+    k.held['W'] = false;
+    check((dorm.player.p - pillow).length() == 0 && dorm.dormWakeRemaining > 0, "wake starts in bed");
+    capture(L"stage2-dorm-waking.png");
+    tick(46);
+    check(dorm.dormWakeRemaining == 0 && game.capture(), "dorm wakes into live play");
+    capture(L"stage2-dorm-awake.png");
+    k.held['W'] = true;
+    tick(24);
+    check(dorm.player.p.z > pillow.z + .25f && !game.finished(), "walk in the dorm after waking");
 }
 } // namespace dot::stage2
 int main(int argc, char **) {

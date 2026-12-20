@@ -12,6 +12,7 @@ void Map::load(Place where) {
     player = {};
     chart = false;
     fade = .46f;
+    dormWakeRemaining = 0;
     tool = where != Place::Service;
     tx = {};
     pair.clear();
@@ -21,6 +22,10 @@ void Map::load(Place where) {
     if (train())
         cam.pitch = -.052f;
     cam.eye = player.p + V{0, 1.62f, 0};
+}
+void Map::beginDormWake() {
+    dormWakeRemaining = dormWakeSeconds;
+    fade = 0;
 }
 void Map::layout() {
     solids.clear();
@@ -54,6 +59,11 @@ void Map::tick(Input &in) {
     }
     if (in.pressed['M'])
         quiet = !quiet;
+    if (dormWakeRemaining > 0) {
+        dormWakeRemaining = std::max(0.f, dormWakeRemaining - step);
+        in.flush();
+        return;
+    }
     if (in.pressed[VK_TAB] && !rooms.empty() && !terminal && !seat() && !tx.active() && !boarding)
         chart = !chart;
     if (chart && !rooms.empty()) {

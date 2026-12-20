@@ -86,6 +86,11 @@ void Map::draw(Renderer &r, const wchar_t *file) {
                     : place == Place::Service                             ? 3.5f
                                                                           : 3.f;
     Camera view = cam;
+    if (dormWakeRemaining > 0) {
+        const float resting = ease(dormWakeRemaining / dormWakeSeconds);
+        view.eye = view.eye - V{.16f, .72f, .06f} * resting;
+        view.pitch -= .15f * resting;
+    }
     if (train()) {
         float motion = clamp((travel(elapsed + .05f) - travel(elapsed)) * 20);
         view.eye.y += .009f * motion * sinf(elapsed * 9);
@@ -115,7 +120,13 @@ void Map::overlay(Renderer &r) {
         r.rect(0, 0, 1280, 720, 0, 1);
         center(282, 60, L"시 간 관 리 국");
         center(383, 18, L"D E P A R T M E N T    O F    T I M E", 0x92a09c);
-        center(520, 16, L"01    나무와 다리    ·    Enter  바로 시작", 0xb9cfca);
+        center(520, 16,
+               exitRequested ? L"F1   시작 화면    ·    Q   종료"
+                             : L"Enter   계속하기",
+               0xb9cfca);
+    } else if (dormWakeRemaining > 0) {
+        const float openingEyes = ease((1 - dormWakeRemaining / dormWakeSeconds) / .8f);
+        r.rect(0, 0, 1280, 720, 0, 1 - openingEyes);
     } else {
         for (auto &l : r.scene.labels) {
             V d = l.pos - r.camera.eye;

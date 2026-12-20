@@ -17,6 +17,8 @@ struct Map {
     std::vector<Object> pair;
     Transfer tx;
     float time = 0, elapsed = 0, fade = 0;
+    static constexpr float dormWakeSeconds = 1.35f;
+    float dormWakeRemaining = 0;
     float boarding = 0, opening = 0;
     Camera approach;
     int segment = 0;
@@ -53,6 +55,7 @@ struct Map {
     Str hint() const;
     Str line() const;
     void load(Place where);
+    void beginDormWake();
     void layout();
     void socket(Str source, V a, Str sink, V b);
     void tick(Input &);

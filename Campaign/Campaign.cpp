@@ -53,6 +53,8 @@ void Campaign::load(const std::string &id) {
     if (auto place = std::get_if<Place>(&node.content)) {
         stage.reset();
         map.load(*place);
+        if (map.final() && node.next.empty())
+            map.exitRequested = true;
     } else {
         auto next = std::get<StageFactory>(node.content)();
         if (!next)
@@ -112,7 +114,9 @@ void Campaign::tick(Input &in) {
         load(previous.next);
         if (stage)
             stage->enterFrom(previous.id);
-        if (boarded && !stage && map.train())
+        else if (previous.id == "stage2" && map.place == Place::Service)
+            map.beginDormWake();
+        else if (boarded && map.train())
             map.fade = 0;
         if (fromStage || stage)
             in = {};

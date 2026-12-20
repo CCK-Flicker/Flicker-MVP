@@ -2,7 +2,7 @@
 
 [Windows x64 실행 파일](../Windows/AtlasPrologue.exe) · [실내 구역 평면도](Atlas.svg) · [하부 집하장](#하부-집하장)
 
-프롤로그는 F2 또는 `--start=service`로 들어가는 별도 구간이다. 기본 실행은 [사무실 시작 화면과 두 스테이지](../RUN.md)로 이어진다.
+새로 빌드한 게임에서는 Stage 2 승강기로 하강하면 037호 숙소에서 깨어나며 프롤로그가 시작된다. F2 또는 `--start=service`로 숙소부터 바로 플레이할 수도 있다. [실행 안내](../RUN.md)
 
 ![시설 평면도](Atlas.svg)
 

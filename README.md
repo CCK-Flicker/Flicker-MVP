@@ -33,14 +33,14 @@
 
 ## 플레이 가능한 구간
 
-기본 진행은 **원자로 열차 시작 화면 → 나무와 다리 → 토마토와 사원증 → 얼어붙은 비상 열쇠**입니다.
+소스를 새로 빌드하면 **원자로 열차 시작 화면 → 나무와 다리 → 토마토와 사원증 → 얼어붙은 비상 열쇠 → 037호 숙소** 순으로 이어집니다.
 
 | 구간 | 플레이 목표 |
 | --- | --- |
 | 튜토리얼 · 나무와 다리 | 다리와 화분으로 같은 양의 시간이 두 물체 사이에서 옮겨가는 규칙을 익힙니다. |
 | Stage 1 · 토마토와 사원증 | 정전된 방에서 전력을 복구하고 사원증을 확보합니다. 사원증을 인증하고 직접 문을 통과하면 `CLEAR`와 암전 뒤 Stage 2로 이어집니다. |
-| Stage 2 · 얼어붙은 비상 열쇠 | 중앙 승강장, 세척실, 해동실을 오가며 물 높이와 설비 상태를 바꿉니다. 얼음 속 비상 열쇠를 꺼내 승강기를 열고 하강합니다. |
-| 선택 프롤로그 · 아틀라스 | 037호 숙소에서 시작해 열차와 지하 산업 시설을 탐색합니다. 집하장에서는 한 장치의 시간을 두 설비에 나눠 보내 통로를 엽니다. |
+| Stage 2 · 얼어붙은 비상 열쇠 | 중앙 승강장, 세척실, 해동실을 오가며 물 높이와 설비 상태를 바꿉니다. 얼음 속 비상 열쇠를 꺼내 승강기로 하강하면 037호 숙소에서 깨어납니다. |
+| 아틀라스 프롤로그 | 037호 숙소에서 시작해 열차와 지하 산업 시설을 탐색합니다. 집하장에서는 한 장치의 시간을 두 설비에 나눠 보내 통로를 엽니다. |
 
 위 다운로드는 Stage 2까지 포함한 빌드입니다. 제출 PDF에 나온 메뉴·튜토리얼·Stage 1·프롤로그 화면은 [PDF 검수 기준 빌드 `775fe98`](https://github.com/CCK-Flicker/Flicker-MVP/tree/775fe98)에서 촬영했습니다. PDF의 Stage 2 화면은 당시 설계 시각화입니다.
 
@@ -61,7 +61,7 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\AtlasPrologue.exe
 ```
 
-Stage 2부터 확인하려면 내려받은 파일이 있는 폴더에서 `.\AtlasPrologue.exe --start=stage2`를 실행합니다. `stage1_walk`는 메뉴부터 전송 정지·재개, 사원증 인증, Stage 2 진입까지 검증합니다. `stage2_walk`는 Stage 2의 복수 진행 순서와 승강기 하강을 확인합니다. [Stage 1 검증 코드](Stage1/Verify.cpp) · [Stage 2 검증 코드](tests/Stage2.cpp) · [배포 빌드 `4c636c0`의 Windows CI 결과](https://github.com/CCK-Flicker/Flicker-MVP/actions/runs/50602361971)
+Stage 2부터 확인하려면 내려받은 파일이 있는 폴더에서 `.\AtlasPrologue.exe --start=stage2`를 실행합니다. `stage1_walk`는 메뉴부터 전송 정지·재개, 사원증 인증, Stage 2 진입까지 검증합니다. `stage2_walk`는 Stage 2의 복수 진행 순서와 승강기 하강 뒤 숙소 기상·이동을 확인합니다. [Stage 1 검증 코드](Stage1/Verify.cpp) · [Stage 2 검증 코드](tests/Stage2.cpp) · [배포 빌드 `4c636c0`의 Windows CI 결과](https://github.com/CCK-Flicker/Flicker-MVP/actions/runs/50602361971)
 
 ## 팀 개발 가이드
 
