@@ -24,7 +24,6 @@ struct StoryGraph {
     void validate() const;
 };
 StoryGraph story();
-StoryGraph playableStory();
 
 struct Campaign {
     Map map;

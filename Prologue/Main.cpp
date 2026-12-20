@@ -200,7 +200,7 @@ static void run(HWND win, const std::string &start, bool preview) {
     Renderer r;
     r.init(win, preview);
     loadArt(r);
-    Campaign game(playableStory());
+    Campaign game;
     if (!start.empty())
         game.load(start);
     if (preview) {

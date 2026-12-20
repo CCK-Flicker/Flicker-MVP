@@ -27,6 +27,9 @@ struct Room final : Stage {
     Target past = None, future = None;
     static constexpr int duration = 120, slide = 30, opening = 60;
     static constexpr int rise = 180;
+    static constexpr int clearHold = 72, fadeOut = 48, blackHold = 12;
+    static constexpr int exitTicks = clearHold + fadeOut + blackHold;
+    int clearTicks = 0;
     static constexpr int capacity(Target id) { return id == S1_Clock ? 2 * duration : duration; }
     // Age is conserved. Wire, frame and card start at the end of their timeline.
     std::array<int, None> age{};
@@ -37,7 +40,7 @@ struct Room final : Stage {
     Str notice;
     bool inspecting = false;
     explicit Room(Layout plan = firstRoom());
-    bool finished() const override { return state == Stage1Completed; }
+    bool finished() const override { return state == Stage1Completed && clearTicks >= exitTicks; }
     int sound() const override { return since < .5f ? int(state) : 0; }
     bool awake() const { return wakeTicks >= rise; }
     bool capture() const override { return !paused && !help.cursor; }

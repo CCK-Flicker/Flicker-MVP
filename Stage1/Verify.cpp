@@ -289,12 +289,23 @@ void verify(HWND window, bool shots) {
     require(m.state == CardTagged && !completions, "tag alone");
     face(m.view.eye + V{1, 0, 0});
     shot(L"stage1-door.png");
-    walk('W', 65);
-    frame(180);
-    require(completions == 1 && m.state == Stage1Completed, "exit crossing");
-    require(!game.capture() && game.finished(), "release mouse after stage 1");
-    key('R');
-    require(m.state == Wake && !m.door && !m.drawer && !m.inspecting && m.walls.size() == Room{}.walls.size(),
-            "reset");
+    in.held['W'] = true;
+    for (int i = 0; i < 90 && !completions; ++i)
+        frame();
+    require(completions == 1 && !game.finished(), "exit crossing");
+    frame(Room::clearHold);
+    shot(L"stage1-clear.png");
+    frame(Room::fadeOut / 2);
+    shot(L"stage1-fade.png");
+    frame(Room::exitTicks - m.clearTicks - 1);
+    shot(L"stage1-black.png");
+    require(game.current().id == "stage1" && !game.finished(), "hold black before handoff");
+    game.tick(in); // Destroys the first room. Do not use m or frame beyond this point.
+    require(game.current().id == "stage2" && !game.finished() && !in.held['W'], "stage 1 -> stage 2");
+    shot(L"stage1-handoff.png");
+    advance(75);
+    shot(L"stage1-next-title.png");
+    advance(90);
+    shot(L"stage1-next-room.png");
 }
 } // namespace dot::stage1

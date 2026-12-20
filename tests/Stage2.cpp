@@ -8,7 +8,7 @@
 namespace dot::stage2 {
 using tests::check;
 void verify(Renderer *r) {
-    Campaign game(playableStory());
+    Campaign game;
     game.load("stage2");
     check(dynamic_cast<Room &>(*game.stage).intro == 0, "direct start");
     game.load("stage1");
@@ -31,8 +31,7 @@ void verify(Renderer *r) {
         if (r)
             game.draw(*r, file);
     };
-    // Start at the normal Stage 1 door crossing. The existing stage1_walk
-    // covers the earlier puzzle sequence and the standalone completion.
+    // Start at the Stage 1 door. Allow time for CLEAR and the fade to black.
     auto &first = dynamic_cast<stage1::Room &>(*game.stage);
     first.wakeTicks = stage1::Room::rise + 240;
     first.age[stage1::S1_Wire] = 0;
@@ -45,7 +44,7 @@ void verify(Renderer *r) {
     first.door = stage1::Room::opening - 1;
     tick();
     k.held['W'] = true;
-    for (int i = 0; i < 100 && game.current().id == "stage1"; ++i) {
+    for (int i = 0; i < 100 + stage1::Room::exitTicks && game.current().id == "stage1"; ++i) {
         if (r && i % 8 == 0)
             game.draw(*r);
         tick();

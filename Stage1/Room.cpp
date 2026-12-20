@@ -58,13 +58,19 @@ void Room::interact(Target id) {
 void Room::tick(Input &in) {
     Input key = in;
     in.flush();
+    if (state == Stage1Completed) {
+        // Freeze the exit view until the campaign can switch under full black.
+        if (clearTicks < exitTicks) {
+            ++clearTicks;
+            since += step;
+        }
+        return;
+    }
     if (key.pressed['R']) {
         *this = Room{layout};
         return;
     }
     flowing = false;
-    if (finished())
-        return;
     if (awake() && !inspecting && help.handle(key, paused))
         return;
     if (key.pressed[VK_ESCAPE]) {

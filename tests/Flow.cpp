@@ -103,6 +103,9 @@ void campaignFlow() {
           "checkpoint -> room");
     auto &room = dynamic_cast<stage1::Room &>(*game.stage);
     room.commit(stage1::Stage1Completed);
+    for (int i = 1; i < stage1::Room::exitTicks; ++i)
+        game.tick(in);
+    check(game.current().id == "stage1" && !game.finished(), "wait for blackout");
     game.tick(in);
     check(game.current().id == "after" && !game.finished(), "room -> next stage");
     in.pressed['E'] = true;

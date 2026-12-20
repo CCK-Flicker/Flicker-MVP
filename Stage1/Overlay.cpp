@@ -51,16 +51,25 @@ void Room::overlay(Renderer &r) const {
         r.text(640, y + 1, size, text, ink, true, true);
         r.text(640, y, size, text, color, true, true);
     };
-    if (paused || finished()) {
+    if (state == Stage1Completed) {
+        const float reveal = ease(clearTicks / 14.f);
+        const float fade = ease(float(clearTicks - clearHold) / fadeOut);
+        r.rect(0, 0, 1280, 720, ink, .62f * reveal);
+        const float lift = 10.f * (1 - reveal);
+        center(279 + lift, 16, L"STAGE  01", 0x87e7d9);
+        center(303 + lift, 60, L"CLEAR");
+        r.rect(640 - 48 * reveal, 402, 96 * reveal, 2, 0x52f2dc);
+        r.rect(0, 0, 1280, 720, 0, fade);
+        return;
+    }
+    if (paused) {
         r.rect(0, 0, 1280, 720, ink, .87f);
         center(202, 15, L"시 간 관 리 국     /     0 1", muted);
-        center(246, 41, paused ? L"일시 정지" : L"스테이지 1 완료");
-        if (paused) {
-            if (awake() && !inspecting)
-                help.draw(r, help.open ? hint() : Str{});
-            center(333, 16, L"좌클릭   과거       우클릭   미래       F   꾹 누르기       E   상호작용");
-            center(368, 16, L"WASD   이동       Esc   선택 취소 / 계속하기", muted);
-        }
+        center(246, 41, L"일시 정지");
+        if (awake() && !inspecting)
+            help.draw(r, help.open ? hint() : Str{});
+        center(333, 16, L"좌클릭   과거       우클릭   미래       F   꾹 누르기       E   상호작용");
+        center(368, 16, L"WASD   이동       Esc   선택 취소 / 계속하기", muted);
         center(432, 16, L"R   다시 시작      F1   시작 화면      M   음향      Q   종료");
         return;
     }

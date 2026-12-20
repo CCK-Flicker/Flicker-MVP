@@ -22,7 +22,7 @@ F10 또는 `AtlasPrologue.exe --start=stage1`로 이 방부터 시작할 수 있
 
 ### Stage 2 · 얼어붙은 비상 열쇠
 
-새로 빌드한 `AtlasPrologue.exe`에서 사원증 방을 나가면 화면이 밝아지며 중앙 승강장으로 이어집니다. `--start=stage2`로 바로 시작할 수도 있습니다. 번호키는 E로 열고 숫자 세 자리를 입력합니다. Esc로 닫습니다.
+사원증 방의 출구를 통과하면 CLEAR가 표시되고 화면이 어두워진 뒤 중앙 승강장으로 자동 이동합니다. `--start=stage2`로 바로 시작할 수도 있습니다. 번호키는 E로 열고 숫자 세 자리를 입력합니다. Esc로 닫습니다.
 
 ### 공통 조작
 
@@ -38,7 +38,7 @@ WASD로 이동하고 마우스로 조준합니다. Esc는 선택 취소 또는 �
 | 얼어붙은 비상 열쇠 | — | `--start=stage2` |
 | [선택 프롤로그](Prologue/README.md) | F2 | `--start=service` |
 
-[빌드와 테스트](README.md#빌드와-테스트)의 `stage1_walk`는 시작 화면부터 두 방의 퇴실까지 확인합니다.
+[빌드와 테스트](README.md#빌드와-테스트)의 `stage1_walk`는 시작 화면부터 Stage 1 퇴실과 Stage 2 진입까지 확인합니다.
 
 [Windows 자동 빌드](https://github.com/CCK-Flicker/Flicker-MVP/actions/workflows/stage1-windows.yml)에서 성공한 실행의 `AtlasPrologue-Windows-x64` ZIP을 받아 압축을 풀어도 됩니다. `AtlasPrologue-scenes`에는 검증 중 촬영한 화면이 들어 있습니다.
 

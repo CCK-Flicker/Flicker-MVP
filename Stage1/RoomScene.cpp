@@ -36,7 +36,12 @@ void Room::draw(Renderer &r, const wchar_t *file) const {
     float light = ready(S1_Wire) ? 1.f : 0.f;
     if (light && state == PowerRestored && since < .48f)
         light = since < .09f || (since > .21f && since < .39f) ? 1.f : .12f;
-    compose(r.scene, light);
+    // Stage 2 reuses the last scene for its opening fade. Leave a black
+    // frame there so the corridor cannot flash back after the overlay fades.
+    if (state == Stage1Completed && clearTicks >= clearHold + fadeOut)
+        r.scene.clear();
+    else
+        compose(r.scene, light);
     Camera camera = view;
     if (!awake()) {
         const float t = float(wakeTicks) / rise;
